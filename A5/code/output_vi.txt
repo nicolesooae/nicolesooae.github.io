@@ -1,0 +1,107 @@
+(a) 4x4 gridworld
+    python value_iteration_update_viz_example.py -w 4 -H 4 -s 0.05 -g 0.95 -il '(1, 1)' -gl '[(4, 4)]' -ll '[(4, 3)]' -W '[(1, 2)]' -d 0.0001 -m 500 --skip
+    8 iterations, V(start) = 0.2011
+       > > > G
+       > ^ ^ L
+       # ^ ^ <
+       > ^ ^ <
+
+(b) discount factor, delta = 1e-4
+  gamma = 0.95:  8 iterations,  V(start) = 0.20107,  greedy path goal in 6 steps [(1, 1), (2, 1), (2, 2), (2, 3), (2, 4), (3, 4), (4, 4)],  best - second-best Q at the start 1.07e-01,  arrows that change with the sampled model 1/13
+       > > > G
+       > ^ ^ L
+       # ^ ^ <
+       > ^ ^ <
+      V: (1, 4) +0.5838  (2, 4) +0.7284  (3, 4) +0.8861  (4, 4) +0.0000  (1, 3) +0.4525  (2, 3) +0.5845  (3, 3) +0.6960  (4, 3) +0.0000  (2, 2) +0.4510  (3, 2) +0.5482  (4, 2) +0.3733  (1, 1) +0.2011  (2, 1) +0.3217  (3, 1) +0.4106  (4, 1) +0.2867
+      run to delta = 1e-15 (18 iterations): greedy path goal in 6 steps;  Q(start): right 0.201075225742, up 0.094116726491, down 0.092855693810, left 0.091021464455
+       > > > G
+       > ^ ^ L
+       # ^ ^ <
+       > ^ ^ <
+  gamma = 0.9:  7 iterations,  V(start) = 0.08092,  greedy path goal in 6 steps [(1, 1), (2, 1), (2, 2), (2, 3), (2, 4), (3, 4), (4, 4)],  best - second-best Q at the start 1.05e-01,  arrows that change with the sampled model 1/13
+       > > > G
+       > ^ ^ L
+       # ^ ^ <
+       > ^ ^ <
+      V: (1, 4) +0.5009  (2, 4) +0.6781  (3, 4) +0.8826  (4, 4) +0.0000  (1, 3) +0.3488  (2, 3) +0.5021  (3, 3) +0.6481  (4, 3) +0.0000  (2, 2) +0.3474  (3, 2) +0.4688  (4, 2) +0.2767  (1, 1) +0.0809  (2, 1) +0.2060  (3, 1) +0.3108  (4, 1) +0.1764
+      run to delta = 1e-15 (18 iterations): greedy path goal in 6 steps;  Q(start): right 0.080923905111, up -0.024128386917, down -0.025366945558, left -0.027168485400
+       > > > G
+       > ^ ^ L
+       # ^ ^ <
+       > ^ ^ <
+  gamma = 0.7:  6 iterations,  V(start) = -0.14591,  greedy path goal in 6 steps [(1, 1), (2, 1), (2, 2), (2, 3), (2, 4), (3, 4), (4, 4)],  best - second-best Q at the start 5.46e-02,  arrows that change with the sampled model 1/13
+       > > > G
+       > ^ ^ L
+       # ^ ^ <
+       > ^ ^ <
+      V: (1, 4) +0.2310  (2, 4) +0.4871  (3, 4) +0.8703  (4, 4) +0.0000  (1, 3) +0.0604  (2, 3) +0.2331  (3, 3) +0.4644  (4, 3) +0.0000  (2, 2) +0.0594  (3, 2) +0.2107  (4, 2) +0.0119  (1, 1) -0.1459  (2, 1) -0.0622  (3, 1) +0.0387  (4, 1) -0.0751
+      run to delta = 1e-15 (15 iterations): greedy path goal in 6 steps;  Q(start): right -0.145909334183, up -0.200555143936, down -0.201199413933, left -0.202136533928
+       > > > G
+       > ^ ^ L
+       # ^ ^ <
+       > ^ ^ <
+  gamma = 0.1:  4 iterations,  V(start) = -0.11110,  greedy path loops in 2 steps [(1, 1), (1, 1), (1, 1)],  best - second-best Q at the start 6.66e-06,  arrows that change with the sampled model 0/13
+       > > > G
+       > ^ ^ L
+       # ^ ^ v
+       < ^ ^ <
+      V: (1, 4) -0.1025  (2, 4) -0.0210  (3, 4) +0.8471  (4, 4) +0.0000  (1, 3) -0.1103  (2, 3) -0.1024  (3, 3) -0.0394  (4, 3) +0.0000  (2, 2) -0.1103  (3, 2) -0.1043  (4, 2) -0.1111  (1, 1) -0.1111  (2, 1) -0.1110  (3, 1) -0.1105  (4, 1) -0.1110
+      run to delta = 1e-15 (10 iterations): greedy path goal in 6 steps;  Q(start): right -0.111103186495, up -0.111110118058, down -0.111110199780, left -0.111110318650
+       > > > G
+       > ^ ^ L
+       # ^ ^ v
+       > ^ ^ <
+  gamma = 0.001:  3 iterations,  V(start) = -0.10010,  greedy path loops in 2 steps [(1, 1), (1, 1), (1, 1)],  best - second-best Q at the start 1.39e-17,  arrows that change with the sampled model 2/13
+       > > > G
+       ^ ^ < L
+       # ^ ^ v
+       < v v v
+      V: (1, 4) -0.1001  (2, 4) -0.0992  (3, 4) +0.8450  (4, 4) +0.0000  (1, 3) -0.1001  (2, 3) -0.1001  (3, 3) -0.1001  (4, 3) +0.0000  (2, 2) -0.1001  (3, 2) -0.1001  (4, 2) -0.1001  (1, 1) -0.1001  (2, 1) -0.1001  (3, 1) -0.1001  (4, 1) -0.1001
+      run to delta = 1e-15 (6 iterations): greedy path goal in 6 steps;  Q(start): right -0.100100100100, up -0.100100100100, left -0.100100100100, down -0.100100100100
+       > > > G
+       ^ ^ < L
+       # ^ ^ v
+       > ^ ^ <
+  gamma = 1.0:  8 iterations,  V(start) = 0.35941,  greedy path goal in 6 steps [(1, 1), (2, 1), (2, 2), (2, 3), (2, 4), (3, 4), (4, 4)],  best - second-best Q at the start 9.72e-02,  arrows that change with the sampled model 1/13
+       > > > G
+       > ^ ^ L
+       # ^ ^ <
+       > ^ ^ <
+      V: (1, 4) +0.6733  (2, 4) +0.7797  (3, 4) +0.8897  (4, 4) +0.0000  (1, 3) +0.5712  (2, 3) +0.6735  (3, 3) +0.7447  (4, 3) +0.0000  (2, 2) +0.5698  (3, 2) +0.6343  (4, 2) +0.4848  (1, 1) +0.3594  (2, 1) +0.4636  (3, 1) +0.5259  (4, 1) +0.4227
+      run to delta = 1e-15 (19 iterations): greedy path goal in 6 steps;  Q(start): right 0.359408585817, up 0.262221085817, down 0.261075252483, left 0.259408585817
+       > > > G
+       > ^ ^ L
+       # ^ ^ <
+       > ^ ^ <
+  gamma = 1 with the start boxed in (grid of part d): 500 iterations (cap 500), V(start) = -50.0000, last change 0.1000
+
+(c) delta, gamma = 0.95
+  delta = 1         1 iterations,  V(start) = -0.19500,  max |V - V*| = 8.28e-01,  arrows equal to the converged policy: 3/13
+  delta = 0.1       4 iterations,  V(start) = 0.18918,  max |V - V*| = 1.53e-02,  arrows equal to the converged policy: 13/13
+  delta = 0.01      6 iterations,  V(start) = 0.20095,  max |V - V*| = 1.90e-04,  arrows equal to the converged policy: 13/13
+  delta = 0.001     7 iterations,  V(start) = 0.20106,  max |V - V*| = 1.89e-05,  arrows equal to the converged policy: 13/13
+  delta = 0.0001    8 iterations,  V(start) = 0.20107,  max |V - V*| = 1.81e-06,  arrows equal to the converged policy: 13/13
+    max change per sweep: 8.45e-01, 7.46e-01, 4.19e-01, 8.91e-02, 1.35e-02, 1.61e-03, 1.71e-04, 1.71e-05, 1.64e-06, 1.54e-07, 1.42e-08, 1.30e-09
+    ratio of successive changes: 0.561, 0.213, 0.151, 0.119, 0.106, 0.100, 0.096, 0.094, 0.092
+
+(d) start boxed in by walls
+    python value_iteration_update_viz_example.py -w 4 -H 4 -s 0.05 -g 0.95 -il '(1, 1)' -gl '[(4, 4)]' -ll '[]' -W '[(1, 2), (2, 1), (2, 2)]' -d 0.0001 -m 500 --skip
+    136 iterations,  V(start) = -1.998132   (fixed point -0.1 / (1 - 0.95) = -2)
+    transitions from the start: up: {'s: (1,1)': 1.0}, down: {'s: (1,1)': 1.0}, left: {'s: (1,1)': 1.0}, right: {'s: (1,1)': 1.0}
+    V_k(start), k = 1..5:  -0.10000, -0.19500, -0.28525, -0.37099, -0.45244   closed form -2(1 - 0.95^k): -0.10000, -0.19500, -0.28525, -0.37099, -0.45244
+    max |V_k(start) - closed form| over all k = 2.64e-14
+    V at every state: (1, 4) +0.5857  (2, 4) +0.7303  (3, 4) +0.8878  (4, 4) +0.0000  (1, 3) +0.4620  (2, 3) +0.5958  (3, 3) +0.7380  (4, 3) +0.8891  (3, 2) +0.5972  (4, 2) +0.7331  (1, 1) -1.9981  (3, 1) +0.4635  (4, 1) +0.5864
+    reward for entering the goal = 0.90
+
+(e) grid size (all other parameters default), median of 5 runs
+   5x5   |S| =  24   time 0.213 s   iterations 8 (runs: [8, 8, 7, 8, 8])   model sampling 0.209 s,  sweeps 0.007 s = 0.89 ms/sweep, max successors per (s,a) 3
+  10x10  |S| =  99   time 0.960 s   iterations 13 (runs: [13, 13, 13, 13, 13])   model sampling 0.914 s,  sweeps 0.050 s = 3.86 ms/sweep, max successors per (s,a) 3
+  15x15  |S| = 224   time 2.273 s   iterations 19 (runs: [19, 19, 19, 19, 19])   model sampling 2.077 s,  sweeps 0.168 s = 8.82 ms/sweep, max successors per (s,a) 3
+  20x20  |S| = 399   time 4.191 s   iterations 29 (runs: [29, 29, 29, 29, 29])   model sampling 3.779 s,  sweeps 0.507 s = 17.47 ms/sweep, max successors per (s,a) 3
+  25x25  |S| = 624   time 6.900 s   iterations 40 (runs: [40, 39, 40, 39, 40])   model sampling 6.178 s,  sweeps 1.078 s = 26.95 ms/sweep, max successors per (s,a) 3
+    log-log slope of total time vs |S|: 1.06
+    log-log slope of sampling vs |S|: 1.04
+    log-log slope of one sweep vs |S|: 1.05
+    log-log slope of all sweeps vs |S|: 1.54
+    log-log slope of iterations vs |S|: 0.49
+  25x25 screenshot: 40 iterations

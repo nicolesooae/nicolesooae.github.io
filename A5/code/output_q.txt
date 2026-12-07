@@ -1,0 +1,70 @@
+Maze: 10x10, start (1,1), goal (10,8); shortest safe path 20 moves -> best episode reward -1.0
+    VI value of the start state: -0.985
+
+Defaults (epsilon 0.1, alpha 0.2, uniform, no annealing)
+    Random agent
+         5 runs: cumulative  -613.6 ±  22.2, last-10 mean -10.27, episodes ending at goal/lava/timeout  0.0/91.0/ 9.0% (last 10:  0.0/92.0/ 8.0%)
+        20 runs: cumulative  -585.7 ±  20.0, last-10 mean  -9.90, episodes ending at goal/lava/timeout  0.8/92.6/ 6.7% (last 10:  0.0/93.5/ 6.5%)
+    Q-learning (defaults)
+         5 runs: cumulative  -490.5 ±  17.5, last-10 mean  -7.46, episodes ending at goal/lava/timeout 20.0/76.7/ 3.3% (last 10: 28.0/66.0/ 6.0%)
+        20 runs: cumulative  -486.8 ±   6.0, last-10 mean  -6.78, episodes ending at goal/lava/timeout 19.2/77.1/ 3.7% (last 10: 26.0/74.0/ 0.0%)
+
+(b) epsilon (alpha 0.2)
+    epsilon = 0.0
+         5 runs: cumulative  -491.6 ±  11.5, last-10 mean  -6.57, episodes ending at goal/lava/timeout 23.3/75.0/ 1.7% (last 10: 26.0/74.0/ 0.0%)
+        20 runs: cumulative  -490.7 ±   5.9, last-10 mean  -6.47, episodes ending at goal/lava/timeout 22.0/74.7/ 3.3% (last 10: 26.5/73.0/ 0.5%)
+    epsilon = 0.01
+         5 runs: cumulative  -498.8 ±  10.2, last-10 mean  -6.05, episodes ending at goal/lava/timeout 24.0/72.0/ 4.0% (last 10: 38.0/62.0/ 0.0%)
+        20 runs: cumulative  -490.3 ±   5.7, last-10 mean  -6.45, episodes ending at goal/lava/timeout 23.0/72.8/ 4.2% (last 10: 34.5/65.5/ 0.0%)
+    epsilon = 0.1
+         5 runs: cumulative  -490.5 ±  17.5, last-10 mean  -7.46, episodes ending at goal/lava/timeout 20.0/76.7/ 3.3% (last 10: 28.0/66.0/ 6.0%)
+        20 runs: cumulative  -486.8 ±   6.0, last-10 mean  -6.78, episodes ending at goal/lava/timeout 19.2/77.1/ 3.7% (last 10: 26.0/74.0/ 0.0%)
+    epsilon = 0.5
+         5 runs: cumulative  -357.6 ±  17.8, last-10 mean  -5.12, episodes ending at goal/lava/timeout  5.0/93.0/ 2.0% (last 10:  8.0/90.0/ 2.0%)
+        20 runs: cumulative  -348.5 ±   8.4, last-10 mean  -5.32, episodes ending at goal/lava/timeout  5.7/93.2/ 1.1% (last 10: 11.0/88.5/ 0.5%)
+    epsilon = 0.99
+         5 runs: cumulative  -581.5 ±  33.1, last-10 mean -10.98, episodes ending at goal/lava/timeout  0.0/93.3/ 6.7% (last 10:  0.0/90.0/10.0%)
+        20 runs: cumulative  -562.9 ±  22.2, last-10 mean  -9.05, episodes ending at goal/lava/timeout  0.7/93.0/ 6.3% (last 10:  0.5/92.0/ 7.5%)
+    epsilon = 1.0
+         5 runs: cumulative  -579.9 ±  32.6, last-10 mean  -9.75, episodes ending at goal/lava/timeout  0.0/91.0/ 9.0% (last 10:  0.0/90.0/10.0%)
+        20 runs: cumulative  -595.8 ±  15.1, last-10 mean  -9.77, episodes ending at goal/lava/timeout  1.0/90.5/ 8.5% (last 10:  1.0/93.5/ 5.5%)
+
+(c) alpha (epsilon 0.1)
+    alpha = 0.01
+         5 runs: cumulative  -718.1 ±  19.0, last-10 mean -12.38, episodes ending at goal/lava/timeout  5.0/78.0/17.0% (last 10:  6.0/70.0/24.0%)
+        20 runs: cumulative  -729.5 ±  15.1, last-10 mean -11.72, episodes ending at goal/lava/timeout  4.0/78.4/17.6% (last 10:  5.0/78.0/17.0%)
+    alpha = 0.5
+         5 runs: cumulative  -365.6 ±   9.2, last-10 mean  -3.88, episodes ending at goal/lava/timeout 33.7/64.7/ 1.7% (last 10: 46.0/54.0/ 0.0%)
+        20 runs: cumulative  -363.0 ±   4.8, last-10 mean  -3.41, episodes ending at goal/lava/timeout 33.5/64.8/ 1.8% (last 10: 52.5/47.5/ 0.0%)
+    alpha = 0.99
+         5 runs: cumulative  -272.4 ±  13.4, last-10 mean  -1.73, episodes ending at goal/lava/timeout 47.7/51.0/ 1.3% (last 10: 64.0/36.0/ 0.0%)
+        20 runs: cumulative  -273.5 ±   6.8, last-10 mean  -1.89, episodes ending at goal/lava/timeout 38.2/60.1/ 1.8% (last 10: 48.5/51.5/ 0.0%)
+
+(d) exploration scheme
+    uniform (epsilon-greedy, epsilon 0.1)
+         5 runs: cumulative  -490.5 ±  17.5, last-10 mean  -7.46, episodes ending at goal/lava/timeout 20.0/76.7/ 3.3% (last 10: 28.0/66.0/ 6.0%)
+    softmax (temperature 0.2)
+         5 runs: cumulative  -562.8 ±  14.6, last-10 mean -10.73, episodes ending at goal/lava/timeout  3.3/88.0/ 8.7% (last 10:  2.0/80.0/18.0%)
+        20 runs: cumulative  -564.5 ±  10.8, last-10 mean  -9.00, episodes ending at goal/lava/timeout  3.9/87.7/ 8.4% (last 10:  9.5/84.5/ 6.0%)
+    softmax: one action at Q = +0.0, three at 0 -> its probability 0.250
+    softmax: one action at Q = -0.1, three at 0 -> its probability 0.168
+    softmax: one action at Q = -0.5, three at 0 -> its probability 0.027
+    softmax: one action at Q = -1.0, three at 0 -> its probability 0.002
+
+(e) annealing
+    no annealing
+         5 runs: cumulative  -490.5 ±  17.5, last-10 mean  -7.46, episodes ending at goal/lava/timeout 20.0/76.7/ 3.3% (last 10: 28.0/66.0/ 6.0%)
+    annealing
+         5 runs: cumulative  -491.3 ±  18.7, last-10 mean  -6.86, episodes ending at goal/lava/timeout 22.0/75.0/ 3.0% (last 10: 40.0/58.0/ 2.0%)
+        20 runs: cumulative  -489.5 ±   8.2, last-10 mean  -6.88, episodes ending at goal/lava/timeout 20.8/76.1/ 3.2% (last 10: 33.0/67.0/ 0.0%)
+    after 60 episodes, even if all 12000 steps are used: epsilon and alpha divided by at most 1.37
+    learning visualizer (500 episodes), anneal False: epsilon 0.1000, alpha 0.2000 (divided by 1.00), steps 16894, episodes that reached a terminal 497, max Q at start -0.963
+    learning visualizer (500 episodes), anneal True: epsilon 0.0190, alpha 0.0380 (divided by 5.27), steps 17104, episodes that reached a terminal 499, max Q at start -0.993
+
+(f) start boxed in by walls (1,2), (2,2) added to the default walls, which include (2,1)
+    Random agent
+         5 runs: cumulative -1200.0 ±   0.0, last-10 mean -20.00, episodes ending at goal/lava/timeout  0.0/ 0.0/100.0% (last 10:  0.0/ 0.0/100.0%)
+    Q-learning
+         5 runs: cumulative -1200.0 ±   0.0, last-10 mean -20.00, episodes ending at goal/lava/timeout  0.0/ 0.0/100.0% (last 10:  0.0/ 0.0/100.0%)
+    every episode's reward: Q [-20.], random [-20.]
+    Q(start, a) after 1, 5, 20, 60 episodes: 1: -0.788, -0.782, -0.787, -0.777; 5: -1.833, -1.833, -1.833, -1.832; 20: -2.000, -2.000, -2.000, -2.000; 60: -2.000, -2.000, -2.000, -2.000
