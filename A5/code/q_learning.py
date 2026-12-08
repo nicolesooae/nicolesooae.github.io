@@ -3,14 +3,16 @@ SYDE 572 Assignment 5, Problem 2: Q-learning with simple_rl's q_learning_viz_exa
 
 experiment() does what the demo does with `-m agent`: build the gridworld with the demo's generate_MDP, make a
 QLearningAgent and a RandomAgent, and call run_agents_on_mdp(..., episodes=60, steps=200, instances=5,
-success_reward=1). The only changes are a fixed random seed (so every setting sees the same random numbers) and
-open_plot=False. The per-episode rewards are read back from the CSV files the library writes, and plotted as the
+success_reward=1). Three things are added: a fixed random seed (so every setting sees the same random numbers),
+open_plot=False, and a wrapper that records how each episode ended (goal, lava or timeout) without changing what the
+library does. The per-episode rewards are read back from the CSV files the library writes, and plotted as the
 library does: cumulative reward averaged over the 5 instances, with a 95% band (1.96 standard errors).
 
     (b) epsilon in {0.01, 0.5, 0.99}, plus 1 and 0
     (c) alpha in {0.01, 0.5, 0.99}
     (d) uniform (epsilon-greedy) vs softmax exploration
-    (e) annealing on / off (cumulative reward, the schedule, and the learning visualizer's final frame)
+    (e) annealing on / off (cumulative reward, the schedule, and the learning visualizer: frames saved part-way
+        through and at the end, and how each of its 500 episodes ended)
     (f) the start boxed in by walls
 
     python q_learning.py      (prints every number in the report and saves the figures to ../media/)
@@ -54,6 +56,45 @@ def make_agent(mdp, **kw):
     p = {**AGENT, **kw}
     return QLearningAgent(mdp.get_actions(), epsilon=p["epsilon"], alpha=p["alpha"], gamma=MAZE["gamma"],
                           explore=p["explore"], anneal=p["anneal"])
+
+
+SNAPSHOTS = [10, 50, 200]      # learning-visualizer frames saved after these episodes (the final frame is episode 500)
+
+
+def watch_learning(mdp, tag, steps=200):
+    """While mdp.visualize_learning runs: record how each episode ends and its length, and save the window after the
+    episodes in SNAPSHOTS. The visualizer itself is not changed; this wraps mdp.execute_agent_action (to see episode
+    ends, which happen at a terminal state or after 200 steps) and pygame.display.update (to save the next frame,
+    which shows the values after that episode). Returns (ends, lengths, restore)."""
+    import pygame
+    ends, lengths = [], []
+    state = {"n": 0, "save": None}
+    step, update = mdp.execute_agent_action, pygame.display.update
+
+    def tracked_step(action):
+        reward, s_ = step(action)
+        state["n"] += 1
+        if s_.is_terminal() or state["n"] == steps:
+            ends.append("timeout" if not s_.is_terminal() else
+                        "goal" if (s_.x, s_.y) in mdp.goal_locs else "lava")
+            lengths.append(state["n"])
+            state["n"] = 0
+            if len(ends) in SNAPSHOTS:
+                state["save"] = os.path.join(MEDIA, f"p2e_learning_{tag}_ep{len(ends)}.png")
+        return reward, s_
+
+    def tracked_update(*a):
+        update(*a)
+        if state["save"]:
+            pygame.image.save(pygame.display.get_surface(), state["save"])
+            state["save"] = None
+
+    def restore():
+        pygame.display.update = update
+
+    mdp.execute_agent_action = tracked_step
+    pygame.display.update = tracked_update
+    return ends, lengths, restore
 
 
 def experiment(mdp_kw=None, instances=INSTANCES, seed_=SEED, **agent_kw):
@@ -206,13 +247,25 @@ if __name__ == "__main__":
         mdp = make_mdp()
         agent = make_agent(mdp, anneal=flag)
         seed(SEED)
-        with capture_window(os.path.join(MEDIA, f"p2e_learning_{'on' if flag else 'off'}.png"), wait_for_esc=False):
+        tag = "on" if flag else "off"
+        ends, lengths, restore = watch_learning(mdp, tag)
+        with capture_window(os.path.join(MEDIA, f"p2e_learning_{tag}.png"), wait_for_esc=False):
             mdp.visualize_learning(agent, delay=0, num_ep=500, num_steps=200)
+        restore()
+        print(f"    learning visualizer, anneal {flag}, per block of 100 episodes "
+              f"(goal / lava / timeout %, median steps of the episodes that reached the goal):")
+        for b in range(0, 500, 100):
+            e_, l_ = ends[b:b + 100], lengths[b:b + 100]
+            gl = [n_ for n_, x in zip(l_, e_) if x == "goal"]
+            print(f"        episodes {b + 1:3d}-{b + 100:3d}: {e_.count('goal'):3d} / {e_.count('lava'):3d} / "
+                  f"{e_.count('timeout'):3d}   median steps to the goal "
+                  f"{np.median(gl) if gl else float('nan'):.0f}   episodes with exactly 20 steps (shortest route) "
+                  f"{sum(n_ == 20 for n_ in gl)}")
         s0 = mdp.get_init_state()
         print(f"    learning visualizer (500 episodes), anneal {flag}: epsilon {agent.epsilon:.4f}, alpha {agent.alpha:.4f} "
               f"(divided by {AGENT['epsilon'] / agent.epsilon:.2f}), "
               f"steps {agent.step_number}, episodes that reached a terminal {agent.episode_number}, "
-              f"max Q at start {agent.get_max_q_value(s0):.3f}")
+              f"max Q at start {agent.get_max_q_value(s0):.3f}, frames saved after episodes {SNAPSHOTS}")
 
     # ----- (f) boxed in -----
     print("\n(f) start boxed in by walls (1,2), (2,2) added to the default walls, which include (2,1)")
@@ -222,7 +275,7 @@ if __name__ == "__main__":
     report("Q-learning", fb)
     print(f"    every episode's reward: Q {np.unique(fb['Q'])}, random {np.unique(fb['Random'])}")
     plots.plot_cumulative({"Q-learning": fb["Q"]}, fb["Random"], None,
-                          "Start boxed in by walls", os.path.join(MEDIA, "p2f_boxed.png"))
+                          "Start boxed in by walls", os.path.join(MEDIA, "p2f_boxed.png"), per_episode=False)
     mdp = make_mdp(**boxed)
     agent = make_agent(mdp)
     seed(SEED)

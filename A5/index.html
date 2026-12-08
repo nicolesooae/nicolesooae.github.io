@@ -178,7 +178,7 @@
                             <figure><img src="media/p1b_gamma_0.001.png" alt="Policy for gamma 0.001"><figcaption>$\gamma = 0.001$</figcaption></figure>
                         </div>
                         <p style="text-align:center;margin-top:-8px"><small><b>Figure 2.</b> The demo's final frame for each
-                            discount factor, $\delta = 10^{-4}$ throughout.</small></p>
+                            discount factor, $\delta = 10^{-4}$ throughout. "Following the arrows" ignores slips.</small></p>
                         <div class="table-wrap">
                             <table>
                                 <thead><tr><th>$\gamma$</th><th>Iterations</th><th>$V(\text{start})$</th><th>Following the arrows from the start</th><th>Horizon $1/(1-\gamma)$</th></tr></thead>
@@ -187,8 +187,8 @@
                                     <tr><td>0.95</td><td class="num">8</td><td class="num">0.201</td><td>goal in 6 moves (shortest)</td><td class="num">20</td></tr>
                                     <tr><td>0.9</td><td class="num">7</td><td class="num">0.081</td><td>goal in 6 moves (shortest)</td><td class="num">10</td></tr>
                                     <tr><td>0.7</td><td class="num">6</td><td class="num">−0.146</td><td>goal in 6 moves (shortest)</td><td class="num">3.3</td></tr>
-                                    <tr><td>0.1</td><td class="num">4</td><td class="num">−0.111</td><td><b>never leaves the start</b> (arrow ← into the edge)</td><td class="num">1.1</td></tr>
-                                    <tr><td>0.001</td><td class="num">3</td><td class="num">−0.100</td><td><b>never leaves the start</b> (arrow ← into the edge)</td><td class="num">1.0</td></tr>
+                                    <tr><td>0.1</td><td class="num">4</td><td class="num">−0.111</td><td><b>stays at the start</b> (arrow ← into the edge); after full convergence, goal in 6 moves</td><td class="num">1.1</td></tr>
+                                    <tr><td>0.001</td><td class="num">3</td><td class="num">−0.100</td><td><b>stays at the start</b> (arrow ← into the edge); after full convergence, goal in 6 moves</td><td class="num">1.0</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -197,49 +197,66 @@
                         <p><b>For $\gamma \ge 0.7$ the policy is identical and takes a shortest path.</b> From the start the
                             arrows go → ↑ ↑ ↑ → → through column 2: 6 moves, the minimum. Several 6-move routes exist, and VI
                             picks one that never passes next to the lava. A route up column 3 goes through (3,3),
-                            where a perpendicular slip while moving up lands in the lava (probability 0.025). For the same
-                            reason (4,2), right below the lava, points left rather than up, and so does (4,1) below it. What does
-                            change with $\gamma$ is the value: $V(\text{start})$ falls from 0.36 to −0.15, because the
+                            where a perpendicular slip while moving up lands in the lava (probability 0.025). Cell (4,2),
+                            directly below the lava, is the one place where the choice is close. Up is the lava itself,
+                            and its arrow ← (then up column 3, 4 moves to the goal) carries a 2.5% chance of slipping
+                            up into the lava, while ↓ is safe but longer. With $\gamma \ge 0.7$ the shorter route wins.
+                            What does change with $\gamma$ is the value: $V(\text{start})$ falls from 0.36 to −0.15, because the
                             same goal reward six moves away is discounted more.</p>
-                        <p><b>For small $\gamma$ the agent goes "short-sighted".</b> The value of a goal $d$ moves away is
+                        <p><b>For small $\gamma$ the agent goes "short-sighted".</b> Throughout this page, a reward received
+                            on the $d$-th move from now is weighted by $\gamma^{d-1}$, so a goal $d$ moves away is worth
                             roughly $\gamma^{d-1}(0.9)$, minus the step costs paid on the way. With $\gamma = 0.1$ the
-                            values (Figure 2) are $+0.85$ next to the goal, $-0.02$ and $-0.04$ two moves away, and
-                            $\approx -0.111 = -0.1/(1-0.1)$ everywhere else. That last number is the value of
-                            "never reaching anything": the goal is effectively invisible beyond about two moves.</p>
+                            values (Figure 2) are $+0.85$ next to the goal, $-0.02$ and $-0.04$ two moves away, $-0.102$
+                            to $-0.104$ three moves away, and from four moves out $-0.110$ to $-0.111$, i.e. essentially
+                            $-0.1/(1-0.1) = -0.111$. That last number is the value of "never reaching anything": beyond
+                            about three moves the goal is effectively invisible.</p>
                         <p>Two different things then decide the arrows far from the goal:</p>
                         <ul>
                             <li><b>$\gamma = 0.1$: differences smaller than $\delta$.</b> At the start, "right" beats "left"
                                 by only $7\times10^{-6}$ (−0.1111032 vs −0.1111103). VI stopped once every value moved by
                                 less than $\delta = 10^{-4}$, before differences that small were resolved. The arrow drawn
-                                is also stale. Values are updated in place, and the start was backed up before its neighbour
-                                (2,1) changed in that last sweep, so all four actions were tied at that moment and the first
-                                one (←) was kept. Run to $\delta = 10^{-15}$ (10 sweeps), the start arrow becomes → and the
+                                is also out of date, because values are updated in place. In the last sweep, (2,1) happens to
+                                be backed up <i>before</i> the start. So when the start's arrow is chosen, "right" sees
+                                (2,1)'s new value (−0.111029), while "left" (bump into the edge and stay put) sees the
+                                start's own old value (−0.111000), which has not been lowered yet. Left wins by
+                                $3\times10^{-6}$ (I reconstructed the Q-values at that moment, and they reproduce the drawn ←).
+                                This is not a tie. simple_rl keeps the first action that is <i>strictly</i> larger, in the
+                                order up, down, left, right, so an exact tie would be drawn as ↑. Run to $\delta = 10^{-15}$
+                                (10 sweeps), the start arrow becomes → and the
                                 route is the 6-move shortest path again (Figure 3). The one remaining difference from large
-                                $\gamma$ is cell (4,2), which now points ↓, away from the lava. The goal is four moves away from
-                                there, so its reward is discounted to about $0.9\times0.1^3 \approx 10^{-3}$, and avoiding a
+                                $\gamma$ is cell (4,2), which now picks ↓ over ←. The goal is four moves away from
+                                there, so its reward is weighted by about $0.1^3$, i.e. worth about $10^{-3}$, and avoiding a
                                 2.5% chance of $-1$ matters more than getting there sooner.</li>
-                            <li><b>$\gamma = 0.001$: exact ties.</b> Here a reward $d$ moves away is weighted
-                                by $0.001^{d}$. At the start, five or more moves from anything, the differences between
-                                actions are around $10^{-15}$ or smaller, which is below double precision, so all four
-                                $Q$-values at the start are exactly equal even after full convergence. The agent is
+                            <li><b>$\gamma = 0.001$: ties up to rounding.</b> Here a reward on the $d$-th move is weighted
+                                by $0.001^{d-1}$. At the start, five or more moves from anything, the true differences
+                                between actions are around $10^{-15}$ or smaller. That is not below double precision (values
+                                near 0.1 are stored to about $10^{-17}$), but it is within a few rounding steps of the
+                                arithmetic. The computed $Q$-values at the start differ by $\sim\!10^{-17}$ (the run at
+                                $\delta = 10^{-4}$ prints a best-minus-second-best gap of $1.4\times10^{-17}$, and after full
+                                convergence "right" is still marginally ahead). So the actions are equal to within
+                                rounding, and which arrow is drawn is rounding noise. The mixed ↑ ← ↓ → arrows far from the
+                                goal in Figure 2 show this: an exact tie would always be drawn as ↑. The agent is
                                 <b>myopic</b>: only the next reward counts. The only meaningful arrows are next to a
-                                terminal: (3,4) steps into the goal, and (3,3) and (4,2) step away from the lava. Every
-                                other arrow is a tie-break.</li>
+                                terminal: (3,4) steps into the goal, and (3,3) and (4,2) step away from the lava.</li>
                         </ul>
                         <div class="figure-grid two" style="max-width:640px;margin:18px auto">
                             <figure><img src="media/p1b_gamma_0.1_full.png" alt="Policy for gamma 0.1 run to full convergence"><figcaption>$\gamma = 0.1$, run to $\delta = 10^{-15}$</figcaption></figure>
-                            <figure><img src="media/p1b_gamma_0.001_full.png" alt="Policy for gamma 0.001 run to full convergence"><figcaption>$\gamma = 0.001$, run to $\delta = 10^{-15}$ (start: exact tie)</figcaption></figure>
+                            <figure><img src="media/p1b_gamma_0.001_full.png" alt="Policy for gamma 0.001 run to full convergence"><figcaption>$\gamma = 0.001$, run to $\delta = 10^{-15}$ (start: tied up to rounding)</figcaption></figure>
                         </div>
                         <p style="text-align:center;margin-top:-8px"><small><b>Figure 3.</b> Small discount factors run to
                             full convergence.</small></p>
                         <div class="callout">
                             <div class="callout-title">What this says about γ</div>
-                            <p>$\gamma$ sets how far ahead the agent plans: a reward $k$ steps away is weighted by
-                                $\gamma^k$, so the effective horizon is about $1/(1-\gamma)$ steps (20 for 0.95, 1.1 for
+                            <p>$\gamma$ sets how far ahead the agent plans: a reward on the $d$-th move is weighted by
+                                $\gamma^{d-1}$, so the effective horizon is about $1/(1-\gamma)$ steps (20 for 0.95, 1.1 for
                                 0.1). If the horizon is longer than the distance to the goal, VI finds the shortest
                                 (and safe) route. If it is shorter, distant rewards vanish. The policy then only reacts to
-                                what is one or two steps away, and far from the goal it is arbitrary. In this gridworld the
-                                agent at the start never moves. Small $\gamma$ also makes VI converge faster (8 → 3 sweeps),
+                                what is one or two steps away, and far from the goal the differences between actions become
+                                tiny (about $10^{-6}$ at $\gamma = 0.1$, rounding level at $0.001$). How those tiny
+                                differences fall is not something $\gamma$ decides. With the default $\delta = 10^{-4}$, the
+                                start arrows at $\gamma = 0.1$ and $0.001$ happen to point into the edge (a side effect of
+                                stopping early and of rounding), but run to full convergence both take the 6-move path
+                                (Figure 3). Small $\gamma$ also makes VI converge faster (8 → 3 sweeps),
                                 because each backup shrinks the error by roughly a factor $\gamma$. But it converges to the
                                 answer of a different, short-sighted problem.</p>
                         </div>
@@ -255,8 +272,11 @@
                                 never the maximum.</li>
                             <li>The values of the remaining policies are finite: the terminal reward minus 0.1 times
                                 the expected number of steps.</li>
-                            <li>The undiscounted backup still contracts, because along any sensible policy the agent
-                                is absorbed with probability 1 (a stochastic shortest-path problem).</li>
+                            <li>This makes it a <b>stochastic shortest-path problem</b>: at least one policy reaches a
+                                terminal state with probability 1, and every policy that does not has value $-\infty$.
+                                Under those two conditions, value iteration with $\gamma = 1$ converges to the optimal
+                                values. The backup is not a contraction here (policies that never finish, such as bumping
+                                into a wall forever, do exist), but they cost infinitely much and so never win the max.</li>
                         </ul>
                         <p>In Figure 4 the
                             $\gamma = 1$ curve falls as fast as $\gamma = 0.95$.</p>
@@ -281,15 +301,18 @@
                             <table>
                                 <thead><tr><th>$\delta$</th><th>Iterations</th><th>$V(\text{start})$</th><th>Largest error $\max_s|V - V^*|$</th><th>Arrows equal to the converged policy</th></tr></thead>
                                 <tbody>
-                                    <tr><td>1</td><td class="num">1</td><td class="num">−0.195</td><td class="num">0.83</td><td class="num">3 / 13</td></tr>
-                                    <tr><td>0.1</td><td class="num">4</td><td class="num">0.189</td><td class="num">0.015</td><td class="num">13 / 13</td></tr>
-                                    <tr><td>0.01</td><td class="num">6</td><td class="num">0.2010</td><td class="num">1.9 × 10⁻⁴</td><td class="num">13 / 13</td></tr>
+                                    <tr><td>1</td><td class="num">1</td><td class="num">−0.100</td><td class="num">0.83</td><td class="num">3 / 13</td></tr>
+                                    <tr><td>0.1</td><td class="num">4</td><td class="num">0.186</td><td class="num">0.015</td><td class="num">13 / 13</td></tr>
+                                    <tr><td>0.01</td><td class="num">6</td><td class="num">0.2009</td><td class="num">1.9 × 10⁻⁴</td><td class="num">13 / 13</td></tr>
                                     <tr><td>0.001</td><td class="num">7</td><td class="num">0.2011</td><td class="num">1.9 × 10⁻⁵</td><td class="num">13 / 13</td></tr>
                                     <tr><td>0.0001</td><td class="num">8</td><td class="num">0.2011</td><td class="num">1.8 × 10⁻⁶</td><td class="num">13 / 13</td></tr>
                                 </tbody>
                             </table>
                         </div>
-                        <p>($\gamma = 0.95$; $V^*$ is the same run continued to $\delta = 10^{-12}$.)</p>
+                        <p>($\gamma = 0.95$; $V^*$ is the same run continued to $\delta = 10^{-12}$. $V(\text{start})$ is the value
+                            after the last sweep, the same values the error column uses. The second number
+                            <code>run_vi_histories()</code> returns is an extra backup of the start made after the loop, one
+                            update ahead, e.g. −0.195 instead of −0.100 at $\delta = 1$.)</p>
                         <figure style="max-width:700px;margin:22px auto">
                             <img src="media/p1c_delta.png" alt="Largest change per sweep on a log scale with the five thresholds">
                             <figcaption><b>Figure 5.</b> VI stops at the first sweep whose largest change falls below $\delta$.</figcaption>
@@ -317,7 +340,8 @@
 
                     <section id="p1d">
                         <h3>(d) A start the agent can never leave</h3>
-                        <p>Start (1,1) with walls on its three neighbours (1,2), (2,1) and (2,2), goal (4,4), <b>no lava</b>
+                        <p>Start (1,1) with walls on the three surrounding cells (1,2), (2,1) and (2,2) (only (1,2) and
+                            (2,1) border the start; the diagonal (2,2) completes the box but changes nothing), goal (4,4), <b>no lava</b>
                             (the demo's default lava cell must be removed with <code>-ll '[]'</code>), all else default:
                             $\gamma = 0.95$, slip 0.05, step reward −0.1.</p>
                         <pre><code class="language-plaintext">python value_iteration_update_viz_example.py -w 4 -H 4 -il '(1,1)' -gl '[(4,4)]' -ll '[]' -W '[(1,2),(2,1),(2,2)]' --skip</code></pre>
@@ -370,17 +394,20 @@
                     <section id="p1e">
                         <h3>(e) Grid size and running time</h3>
                         <p>The default demo gridworld (start (1,1), goal (3,3), lava (3,2), wall (2,2), $\gamma = 0.95$,
-                            $\delta = 10^{-4}$) at five sizes. "Time" is what the demo prints, as the median of 5 runs. The
+                            $\delta = 10^{-4}$) at five sizes. Each size was run 5 times. "Time" is what the demo's timer measures
+                            (<code>ValueIteration(...)</code> plus <code>run_vi_histories()</code>) for the run with the median
+                            time, and "Building $P$" and "All sweeps" split that same run, so they add up to it.
+                            "Iterations" is the median of the 5 runs. The
                             number of states counts every non-wall cell, including the goal and lava ($n^2 - 1$).</p>
                         <div class="table-wrap">
                             <table>
                                 <thead><tr><th>Grid</th><th>States $|S|$</th><th>Time (s)</th><th>Iterations</th><th>Building $P$ (s)</th><th>All sweeps (s)</th><th>One sweep (ms)</th></tr></thead>
                                 <tbody>
-                                    <tr><td>5 × 5</td><td class="num">24</td><td class="num">0.213</td><td class="num">8</td><td class="num">0.209</td><td class="num">0.007</td><td class="num">0.89</td></tr>
-                                    <tr><td>10 × 10</td><td class="num">99</td><td class="num">0.960</td><td class="num">13</td><td class="num">0.914</td><td class="num">0.050</td><td class="num">3.86</td></tr>
-                                    <tr><td>15 × 15</td><td class="num">224</td><td class="num">2.273</td><td class="num">19</td><td class="num">2.077</td><td class="num">0.168</td><td class="num">8.82</td></tr>
-                                    <tr><td>20 × 20</td><td class="num">399</td><td class="num">4.191</td><td class="num">29</td><td class="num">3.779</td><td class="num">0.507</td><td class="num">17.47</td></tr>
-                                    <tr><td>25 × 25</td><td class="num">624</td><td class="num">6.900</td><td class="num">40</td><td class="num">6.178</td><td class="num">1.078</td><td class="num">26.95</td></tr>
+                                    <tr><td>5 × 5</td><td class="num">24</td><td class="num">0.226</td><td class="num">8</td><td class="num">0.220</td><td class="num">0.006</td><td class="num">0.93</td></tr>
+                                    <tr><td>10 × 10</td><td class="num">99</td><td class="num">0.998</td><td class="num">13</td><td class="num">0.946</td><td class="num">0.052</td><td class="num">3.97</td></tr>
+                                    <tr><td>15 × 15</td><td class="num">224</td><td class="num">2.364</td><td class="num">19</td><td class="num">2.186</td><td class="num">0.178</td><td class="num">9.35</td></tr>
+                                    <tr><td>20 × 20</td><td class="num">399</td><td class="num">4.379</td><td class="num">29</td><td class="num">3.864</td><td class="num">0.515</td><td class="num">17.77</td></tr>
+                                    <tr><td>25 × 25</td><td class="num">624</td><td class="num">7.202</td><td class="num">40</td><td class="num">6.072</td><td class="num">1.130</td><td class="num">28.24</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -392,10 +419,10 @@
 
                         <h4>(i) Relationship</h4>
                         <p><b>The total time grows roughly linearly with the number of states</b>: a log–log slope of 1.06,
-                            so 26× more states (24 → 624) take 32× longer (0.21 → 6.9 s). Splitting the time shows why.
-                            Most of it (98% at 5 × 5, 90% at 25 × 25) is spent before any value is computed: the demo estimates the transition model
+                            so 26× more states (24 → 624) take 32× longer (0.23 → 7.2 s). Splitting the time shows why.
+                            Most of it (97% at 5 × 5, falling to 84% at 25 × 25) is spent before any value is computed: the demo estimates the transition model
                             by drawing 1,000 samples for every state–action pair, which is $1000\,|S||A|$ work (slope
-                            1.04). The sweeps themselves are a small but faster-growing part (slope 1.54).</p>
+                            1.02). The sweeps themselves are a small but faster-growing part (slope 1.58).</p>
 
                         <h4>(ii) Complexity of one iteration</h4>
                         <p>One iteration runs the backup once for every state. For each state $s$ ($|S|$ of them) it
@@ -412,11 +439,11 @@
                                 other. simple_rl only loops over next states with non-zero probability, and in a gridworld
                                 there are at most 3 of those (intended cell plus two slips; I checked the sampled model).
                                 One sweep is therefore $O(3|S||A|) = O(|S||A|)$. The measured time per sweep agrees: log–log
-                                slope 1.05, from 0.89 to 27 ms.</p>
+                                slope 1.05, from 0.93 to 28 ms.</p>
                             <p><b>2. (i) times the whole run, not one iteration.</b> The number of iterations also grows with
                                 the grid (8 → 40, about $|S|^{0.5}$, i.e. proportional to the grid's width), because the
                                 goal's value has to propagate across the grid before the values stop changing. All sweeps
-                                together therefore scale like $|S|\times|S|^{0.5} = |S|^{1.5}$ (measured 1.54).</p>
+                                together therefore scale like $|S|\times|S|^{0.5} = |S|^{1.5}$ (measured 1.58).</p>
                             <p><b>3. The printed time includes building the model</b>, which is $1000\,|S||A|$ sampling work
                                 and dominates at these sizes. That is why the total looks linear.</p>
                             <p>So the per-iteration analysis is an upper bound for a dense MDP. This sparse gridworld
@@ -442,7 +469,7 @@
                         <div class="eq">
                             $$Q(s,a) \leftarrow (1-\alpha)\,Q(s,a) + \alpha\big[r + \gamma \max_{a'}Q(s',a')\big].$$
                         </div>
-                        <p>I changed only three things: a fixed random seed (so every setting sees the same random numbers);
+                        <p>I added three things: a fixed random seed (so every setting sees the same random numbers);
                             not opening the PDF; and a wrapper that records <i>how</i> each episode ended. The graphs are
                             drawn from the CSV files the library writes, as the library plots them: cumulative reward
                             averaged over the 5 runs, with a 95% band. Five runs is what the demo uses and what the graphs
@@ -471,8 +498,11 @@
                             <li><b>A known model.</b> Every backup computes $\sum_{s'} P(s'\mid s,a)[R(s,a,s') + \gamma V(s')]$,
                                 so $P$ and $R$ must be known for every state and action. In Gym the environment is a black
                                 box: an Atari emulator or a physics simulator returns <i>one</i> next state and reward when
-                                you step it, and never the distribution. (simple_rl's VI even has to <i>sample</i> the
-                                gridworld 1,000 times per state–action pair to estimate $P$.)</li>
+                                you step it, and never the distribution. simple_rl's VI shows you can get by without the
+                                distribution, since it estimates $P$ by sampling each state–action pair 1,000 times. But that
+                                needs a simulator you can put into <i>any</i> chosen state. A Gym environment only offers
+                                <code>reset()</code> to a start state and <code>step()</code> from wherever it is now, so you
+                                cannot sample an arbitrary $(s,a)$, let alone all of them.</li>
                             <li><b>A state space you can enumerate.</b> VI sweeps over every state in every iteration, and
                                 part 1(e) showed the cost grows at least linearly with $|S|$. CartPole and MountainCar have
                                 <i>continuous</i> states (positions and velocities), so there are infinitely many. An Atari
@@ -589,8 +619,11 @@
                                 learning plus greedy action selection is worse than no learning plus random moves.</p>
                             <p>The flip side of a large $\alpha$: with noisy rewards or transitions, a constant
                                 $\alpha \approx 1$ would make Q chase the last sample and never settle. The convergence
-                                guarantee for Q-learning needs a decaying rate ($\sum_t\alpha_t = \infty$,
-                                $\sum_t\alpha_t^2 &lt; \infty$), which is what annealing in part (e) provides.</p>
+                                guarantee for Q-learning needs a rate that decays, but not too fast: for each state–action
+                                pair, $\sum\alpha = \infty$ (so the updates can always still move the estimate far enough)
+                                and $\sum\alpha^2 &lt; \infty$ (so the noise dies out), e.g. $\alpha \propto 1/n$ after
+                                $n$ visits. Neither a constant $\alpha$ nor simple_rl's annealing in part (e) meets this. The
+                                annealing decays too fast (see there).</p>
                         </div>
                     </section>
 
@@ -641,13 +674,21 @@
                             $$\varepsilon_t = \frac{\varepsilon_0}{1 + \frac{t}{1000}\cdot\frac{e+1}{2000}},\qquad
                             \alpha_t = \frac{\alpha_0}{1 + \frac{t}{1000}\cdot\frac{e+1}{2000}},$$
                         </div>
-                        <p>where $t$ is the number of steps taken and $e$ the number of finished episodes.</p>
+                        <p>where $t$ is the number of steps taken in total (never reset between episodes) and $e$ the
+                            number of finished episodes. The update is applied after every step and at every episode end.</p>
                         <p><b>Why it helps.</b> Early on the Q-table knows nothing, so exploring is cheap and valuable, and
                             large updates let new information in quickly. Later the Q-values are mostly right. Random moves
                             then only cost reward (in this maze they push the agent into lava), and large updates only add
                             noise from the 5% slips. A shrinking $\varepsilon$ moves the agent from exploring to exploiting.
                             A shrinking $\alpha$ turns each Q-value into an average over many visits, so it settles instead
-                            of jumping with every sample, which is what the convergence theory for Q-learning requires.</p>
+                            of jumping with every sample.</p>
+                        <p><b>A caveat: this schedule decays faster than the theory allows.</b> The episode count grows
+                            along with the step count ($e \approx t/L$ for episodes of $L$ steps), so the denominator
+                            grows like $t^2$ and, once $t$ reaches about ten thousand steps (here about 300 episodes), $\alpha_t$ falls like $1/t^2$.
+                            Then $\sum_t \alpha_t$ is finite, which breaks the condition $\sum\alpha = \infty$ from
+                            part (c): run long enough, the updates shrink to nothing and freeze Q wherever it happens to
+                            be, converged or not. It is a practical heuristic, not the schedule that comes with
+                            Q-learning's convergence guarantee.</p>
                         <figure style="max-width:640px;margin:22px auto">
                             <img src="media/p2e_schedule.png" alt="Annealing factor against episode for two episode lengths">
                             <figcaption><b>Figure 14.</b> The annealing factor $\varepsilon_t/\varepsilon_0$. It depends on
@@ -657,28 +698,72 @@
                             makes almost no difference: −489.5 vs −486.8 over 20 runs, goal in 21% vs 19% of episodes, and
                             33% vs 26% in the last 10. The schedule is too slow to matter that early. Even if every step is
                             used, after 60 episodes ε and α are divided by at most 1.37 (Figure 14).</p>
-                        <p>In the learning visualizer (<code>-m learning</code>, 500 episodes) it does change things. By
-                            the end, ε has fallen from 0.1 to 0.019 and α from 0.2 to 0.038 (÷5.3). With annealing off the
-                            agent keeps taking a random step one time in ten, so even after it has learned the route it
-                            still sometimes wanders off or into lava, and the values keep moving by 20% of each new sample.
-                            With annealing on, its path becomes steadier as ε shrinks, and the value colours change more
-                            slowly. (I saved each run's final frame rather than watching the animation live; this
-                            behaviour follows from the measured ε and α.) Both runs end up with almost the same value map (Figure 15): the value of the start is
-                            −0.96 without annealing and −0.99 with it, against −0.985 from value iteration. That is
-                            because the maze is nearly deterministic and 500 episodes are enough either way. Annealing
-                            matters most when the rewards are noisy and training runs long.</p>
-                        <div class="figure-grid two" style="max-width:700px;margin:18px auto">
-                            <figure><img src="media/p2e_learning_off.png" alt="Learning visualizer final frame without annealing"><figcaption>Annealing off (ε = 0.1, α = 0.2 at the end)</figcaption></figure>
-                            <figure><img src="media/p2e_learning_on.png" alt="Learning visualizer final frame with annealing"><figcaption>Annealing on (ε = 0.019, α = 0.038 at the end)</figcaption></figure>
+                        <p><b>In the learning visualizer</b> (<code>-m learning</code>, 500 episodes of up to 200 steps), I
+                            ran the demo's own animation with annealing off and on. I didn't sit and watch it live. Instead I
+                            saved the window after episodes 10, 50 and 200 and at the end (Figure 15), and logged how each of
+                            its 500 episodes ended:</p>
+                        <div class="table-wrap">
+                            <table>
+                                <thead><tr><th>Episodes</th><th>Goal / lava / timeout, annealing off</th><th>… annealing on</th><th>Median steps to the goal, off / on</th><th>Episodes on the exact 20-move route, off / on</th></tr></thead>
+                                <tbody>
+                                    <tr><td>1–100</td><td class="num">28 / 69 / 3</td><td class="num">30 / 69 / 1</td><td class="num">64 / 78</td><td class="num">0 / 0</td></tr>
+                                    <tr><td>101–200</td><td class="num">65 / 35 / 0</td><td class="num">62 / 38 / 0</td><td class="num">25 / 26</td><td class="num">4 / 4</td></tr>
+                                    <tr><td>201–300</td><td class="num">95 / 5 / 0</td><td class="num">93 / 7 / 0</td><td class="num">24 / 22</td><td class="num">9 / 13</td></tr>
+                                    <tr><td>301–400</td><td class="num">88 / 12 / 0</td><td class="num">96 / 4 / 0</td><td class="num">23 / 21</td><td class="num">10 / 22</td></tr>
+                                    <tr><td>401–500</td><td class="num">95 / 5 / 0</td><td class="num">94 / 6 / 0</td><td class="num">23 / 21</td><td class="num"><b>6 / 25</b></td></tr>
+                                </tbody>
+                            </table>
                         </div>
-                        <p style="text-align:center;margin-top:-8px"><small><b>Figure 15.</b> The learning visualizer's
-                            final frame after 500 episodes: the learned $\max_a Q(s,a)$ of every cell.</small></p>
+                        <p>What the visualizer shows, in both runs alike for the first 200 episodes:</p>
+                        <ul>
+                            <li>After 10 episodes almost the whole maze is still white (Q = 0). Only the cells the agent
+                                has wandered through have turned slightly negative.</li>
+                            <li>By episode 50 nearly every reachable cell is pink (−0.3 to −0.9), and blue (positive) values
+                                appear only in the two or three cells next to the goal.</li>
+                            <li>By episode 200 the blue has spread back along the top corridor, about six cells from the
+                                goal, and the agent reaches the goal in almost every episode.</li>
+                            <li>The bottom half of the maze stays pink to the end. That is correct, not unlearned: from
+                                there the goal is up to 20 moves away, and the step costs outweigh the discounted goal
+                                reward.</li>
+                        </ul>
+                        <p>Toggling annealing changes little in the colours. The frames with it on and off look almost the
+                            same at every point, because the schedule has barely moved by episode 200. It changes the
+                            <b>behaviour late in training</b>. By the end, ε has fallen from 0.1 to 0.019 and α from 0.2 to
+                            0.038 (÷5.3). With annealing off, the agent keeps taking a random step one time in ten, so in
+                            episodes 401–500 it follows the exact 20-move route only 6 times, and its median trip is 23
+                            moves. With annealing on, the route settles down: 25 exact 20-move episodes and a median of 21.
+                            Lava deaths stay at about 5% either way, about what the 5% slips alone cause on a route that runs
+                            past lava. The value of the start ends at −0.963 without annealing and −0.993 with it, against
+                            −0.985 from value iteration. The first is slightly above the true optimum. Q-learning's max over
+                            noisy estimates tends to overestimate, and with a constant α = 0.2 the estimates keep jumping
+                            with each sample. The second is within 0.01. Annealing would matter more with noisier rewards
+                            and longer training.</p>
+                        <div class="figure-grid four">
+                            <figure><img src="media/p2e_learning_off_ep10.png" alt="Learning visualizer after 10 episodes"><figcaption>after 10 episodes</figcaption></figure>
+                            <figure><img src="media/p2e_learning_off_ep50.png" alt="Learning visualizer after 50 episodes"><figcaption>after 50</figcaption></figure>
+                            <figure><img src="media/p2e_learning_off_ep200.png" alt="Learning visualizer after 200 episodes"><figcaption>after 200</figcaption></figure>
+                            <figure><img src="media/p2e_learning_off.png" alt="Learning visualizer after 500 episodes"><figcaption>after 500</figcaption></figure>
+                        </div>
+                        <p style="text-align:center;margin-top:-8px"><small><b>Figure 15.</b> The learning visualizer
+                            (annealing off) part-way through training: white = 0, pink = negative, blue = positive
+                            $\max_a Q$. At this size only the colours matter; the frames with annealing on look the same at
+                            these points. The final frames are shown full size below.</small></p>
+                        <figure style="max-width:640px;margin:22px auto">
+                            <img src="media/p2e_learning_off.png" alt="Learning visualizer final frame without annealing">
+                            <figcaption>Annealing off, after 500 episodes (ε = 0.1, α = 0.2 at the end)</figcaption>
+                        </figure>
+                        <figure style="max-width:640px;margin:22px auto">
+                            <img src="media/p2e_learning_on.png" alt="Learning visualizer final frame with annealing">
+                            <figcaption>Annealing on, after 500 episodes (ε = 0.019, α = 0.038 at the end). Figure 15
+                                (continued): the learned $\max_a Q(s,a)$ of every cell.</figcaption>
+                        </figure>
                     </section>
 
                     <section id="p2f">
                         <h3>(f) Boxing the agent in</h3>
                         <p>I added walls at (1,2) and (2,2). The default maze already has a wall at (2,1), so all three
-                            neighbours of the start are now walls. Everything else is default.</p>
+                            cells surrounding the start are now walls (the start borders only (1,2) and (2,1); the diagonal
+                            (2,2) completes the box but does not change the dynamics). Everything else is default.</p>
                         <div class="figure-grid two">
                             <figure>
                                 <img src="media/p2f_boxed.png" alt="Cumulative reward of Q-learning and the random agent when boxed in: identical straight lines">
@@ -841,6 +926,10 @@ Each run does exactly what the demo's main() does: generate_MDP(...) -&gt; Value
 -&gt; run_vi_histories(), timed the same way, then mdp.visualize_policy_values(...) on the last history (the demo's
 --skip frame), saved to PNG. The equivalent command line is printed for every run.
 
+V(start) is always read from the last recorded sweep, v_hist[-1]. The second number run_vi_histories() returns is
+not that: it is one extra Bellman backup of the start state computed after the loop, so it is one update ahead
+(e.g. -0.195 instead of the start's value after the single sweep at delta = 1).
+
     (a)   4x4 gridworld: start (1,1), wall (1,2), goal (4,4), lava (4,3)
     (b)   gamma in {0.9, 0.7, 0.1, 0.001} and gamma = 1, delta fixed at 1e-4
     (c)   delta in {1, 0.1, 0.01, 0.001, 0.0001}, gamma fixed at 0.95
@@ -851,7 +940,6 @@ Each run does exactly what the demo's main() does: generate_MDP(...) -&gt; Value
 """
 
 import os
-import statistics
 import time
 
 import numpy as np
@@ -884,8 +972,9 @@ def run(s=0, screenshot=None, **kw):
                             p["walls"], p["slip_prob"])
     st = time.time()
     vi = ValueIteration(mdp, max_iterations=p["max_iter"], delta=p["delta"])
-    n, v0, q_hist, v_hist = vi.run_vi_histories()
+    n, _one_backup_ahead, q_hist, v_hist = vi.run_vi_histories()
     took = time.time() - st
+    v0 = next(v for s_, v in v_hist[-1].items() if (s_.x, s_.y) == p["init_loc"])
     if screenshot:
         with capture_window(os.path.join(MEDIA, screenshot)):
             mdp.visualize_policy_values(lambda s_: q_hist[-1][s_], lambda s_: v_hist[-1][s_])
@@ -968,6 +1057,8 @@ if __name__ == "__main__":
 
     # ----- (b) discount factor -----
     print("\n(b) discount factor, delta = 1e-4")
+    print(f"  action order {a['mdp'].get_actions()}: in each sweep the arrow is the first action whose Q is strictly "
+          f"larger than the ones before it, so an exact tie would always be drawn as the first action, up")
     rows_b = []
     for g in [0.95, 0.9, 0.7, 0.1, 0.001, 1.0]:
         r = run(screenshot=f"p1b_gamma_{g}.png", gamma=g, **GRID_ABC)
@@ -985,9 +1076,12 @@ if __name__ == "__main__":
         full = run(gamma=g, delta=1e-15, max_iter=5000, screenshot=f"p1b_gamma_{g}_full.png" if g &lt; 0.5 else None,
                    **GRID_ABC)
         fpath, fend = greedy_path(full)
-        q0 = sorted((full["vi"].get_q_value(state_at(full, 1, 1), a_), a_) for a_ in full["mdp"].get_actions())
+        s0 = state_at(full, 1, 1)
+        q0 = {a_: full["vi"].get_q_value(s0, a_) for a_ in full["mdp"].get_actions()}
+        top = max(q0.values())
         print(f"      run to delta = 1e-15 ({full['n']} iterations): greedy path {fend} in {len(fpath) - 1} steps;  "
-              f"Q(start): " + ", ".join(f"{a_} {q:.12f}" for q, a_ in q0[::-1]))
+              f"arrow at the start {full['q_hist'][-1][s0]};  Q(start): "
+              + ", ".join(f"{a_} {q:.12f} (best {q - top:+.1e})" for a_, q in q0.items()))
         print("\n".join("      " + row for row in policy_grid(full)))
     # gamma = 1 on a gridworld with no way to a terminal state
     stuck = run(gamma=1.0, **GRID_D)
@@ -1037,26 +1131,32 @@ if __name__ == "__main__":
     print("\n(e) grid size (all other parameters default), median of 5 runs")
     rows_e = []
     for n in [5, 10, 15, 20, 25]:
-        times, iters = [], []
+        # The same five runs, timed in two parts: the demo's timer covers ValueIteration(...) + run_vi_histories();
+        # run_vi_histories() first builds the sampled model (cached afterwards), then sweeps.
+        samp, sweeps, totals, iters = [], [], [], []
         for s in range(5):
-            r = run(s=s, width=n, height=n)
-            times.append(r["took"])
-            iters.append(r["n"])
-        # the same work, timed in its two parts
-        seed(0)
-        mdp = DEMO.generate_MDP(n, n, (1, 1), [(3, 3)], [(3, 2)], 0.95, [(2, 2)], 0.05)
-        vi = ValueIteration(mdp, max_iterations=500, delta=0.0001)
-        t0 = time.time()
-        vi._compute_matrix_from_trans_func()
-        t1 = time.time()
-        k, *_ = vi.run_vi_histories()
-        t2 = time.time()
+            seed(s)
+            mdp = DEMO.generate_MDP(n, n, (1, 1), [(3, 3)], [(3, 2)], 0.95, [(2, 2)], 0.05)
+            t0 = time.time()
+            vi = ValueIteration(mdp, max_iterations=500, delta=0.0001)
+            vi._compute_matrix_from_trans_func()
+            t1 = time.time()
+            k, *_ = vi.run_vi_histories()
+            t2 = time.time()
+            samp.append(t1 - t0)
+            sweeps.append(t2 - t1)
+            totals.append(t2 - t0)
+            iters.append(k)
         S = len(vi.get_states())
         succ = max(len(vi.trans_dict[s][a_]) for s in vi.get_states() for a_ in mdp.get_actions())
-        rows_e.append((n, S, statistics.median(times), statistics.median(iters), t1 - t0, t2 - t1, k, succ))
-        print(f"  {n:2d}x{n:&lt;2d}  |S| = {S:3d}   time {statistics.median(times):.3f} s   iterations {statistics.median(iters):.0f} "
-              f"(runs: {iters})   model sampling {t1 - t0:.3f} s,  sweeps {t2 - t1:.3f} s = {1000 * (t2 - t1) / k:.2f} ms/sweep, "
-              f"max successors per (s,a) {succ}")
+        i = sorted(range(5), key=lambda j: totals[j])[2]          # the run with the median total time
+        k = iters[i]
+        med_it = sorted(iters)[2]
+        rows_e.append((n, S, totals[i], med_it, samp[i], sweeps[i], k, succ))
+        print(f"  {n:2d}x{n:&lt;2d}  |S| = {S:3d}   time {totals[i]:.3f} s   iterations {med_it} (median; runs: {iters})   "
+              f"building the model {samp[i]:.3f} s ({100 * samp[i] / totals[i]:.0f}% of the time),  sweeps "
+              f"{sweeps[i]:.3f} s = {1000 * sweeps[i] / k:.2f} ms/sweep,  max successors per (s,a) {succ}   "
+              f"(all from the run with the median total of 5; totals {', '.join(f'{t:.3f}' for t in totals)})")
     S = np.array([r[1] for r in rows_e], float)
     for name, col in [("total time", 2), ("sampling", 4), ("one sweep", None), ("all sweeps", 5), ("iterations", 3)]:
         y = np.array([r[5] / r[6] if col is None else r[col] for r in rows_e])
@@ -1075,14 +1175,16 @@ SYDE 572 Assignment 5, Problem 2: Q-learning with simple_rl's q_learning_viz_exa
 
 experiment() does what the demo does with `-m agent`: build the gridworld with the demo's generate_MDP, make a
 QLearningAgent and a RandomAgent, and call run_agents_on_mdp(..., episodes=60, steps=200, instances=5,
-success_reward=1). The only changes are a fixed random seed (so every setting sees the same random numbers) and
-open_plot=False. The per-episode rewards are read back from the CSV files the library writes, and plotted as the
+success_reward=1). Three things are added: a fixed random seed (so every setting sees the same random numbers),
+open_plot=False, and a wrapper that records how each episode ended (goal, lava or timeout) without changing what the
+library does. The per-episode rewards are read back from the CSV files the library writes, and plotted as the
 library does: cumulative reward averaged over the 5 instances, with a 95% band (1.96 standard errors).
 
     (b) epsilon in {0.01, 0.5, 0.99}, plus 1 and 0
     (c) alpha in {0.01, 0.5, 0.99}
     (d) uniform (epsilon-greedy) vs softmax exploration
-    (e) annealing on / off (cumulative reward, the schedule, and the learning visualizer's final frame)
+    (e) annealing on / off (cumulative reward, the schedule, and the learning visualizer: frames saved part-way
+        through and at the end, and how each of its 500 episodes ended)
     (f) the start boxed in by walls
 
     python q_learning.py      (prints every number in the report and saves the figures to ../media/)
@@ -1126,6 +1228,45 @@ def make_agent(mdp, **kw):
     p = {**AGENT, **kw}
     return QLearningAgent(mdp.get_actions(), epsilon=p["epsilon"], alpha=p["alpha"], gamma=MAZE["gamma"],
                           explore=p["explore"], anneal=p["anneal"])
+
+
+SNAPSHOTS = [10, 50, 200]      # learning-visualizer frames saved after these episodes (the final frame is episode 500)
+
+
+def watch_learning(mdp, tag, steps=200):
+    """While mdp.visualize_learning runs: record how each episode ends and its length, and save the window after the
+    episodes in SNAPSHOTS. The visualizer itself is not changed; this wraps mdp.execute_agent_action (to see episode
+    ends, which happen at a terminal state or after 200 steps) and pygame.display.update (to save the next frame,
+    which shows the values after that episode). Returns (ends, lengths, restore)."""
+    import pygame
+    ends, lengths = [], []
+    state = {"n": 0, "save": None}
+    step, update = mdp.execute_agent_action, pygame.display.update
+
+    def tracked_step(action):
+        reward, s_ = step(action)
+        state["n"] += 1
+        if s_.is_terminal() or state["n"] == steps:
+            ends.append("timeout" if not s_.is_terminal() else
+                        "goal" if (s_.x, s_.y) in mdp.goal_locs else "lava")
+            lengths.append(state["n"])
+            state["n"] = 0
+            if len(ends) in SNAPSHOTS:
+                state["save"] = os.path.join(MEDIA, f"p2e_learning_{tag}_ep{len(ends)}.png")
+        return reward, s_
+
+    def tracked_update(*a):
+        update(*a)
+        if state["save"]:
+            pygame.image.save(pygame.display.get_surface(), state["save"])
+            state["save"] = None
+
+    def restore():
+        pygame.display.update = update
+
+    mdp.execute_agent_action = tracked_step
+    pygame.display.update = tracked_update
+    return ends, lengths, restore
 
 
 def experiment(mdp_kw=None, instances=INSTANCES, seed_=SEED, **agent_kw):
@@ -1278,13 +1419,25 @@ if __name__ == "__main__":
         mdp = make_mdp()
         agent = make_agent(mdp, anneal=flag)
         seed(SEED)
-        with capture_window(os.path.join(MEDIA, f"p2e_learning_{'on' if flag else 'off'}.png"), wait_for_esc=False):
+        tag = "on" if flag else "off"
+        ends, lengths, restore = watch_learning(mdp, tag)
+        with capture_window(os.path.join(MEDIA, f"p2e_learning_{tag}.png"), wait_for_esc=False):
             mdp.visualize_learning(agent, delay=0, num_ep=500, num_steps=200)
+        restore()
+        print(f"    learning visualizer, anneal {flag}, per block of 100 episodes "
+              f"(goal / lava / timeout %, median steps of the episodes that reached the goal):")
+        for b in range(0, 500, 100):
+            e_, l_ = ends[b:b + 100], lengths[b:b + 100]
+            gl = [n_ for n_, x in zip(l_, e_) if x == "goal"]
+            print(f"        episodes {b + 1:3d}-{b + 100:3d}: {e_.count('goal'):3d} / {e_.count('lava'):3d} / "
+                  f"{e_.count('timeout'):3d}   median steps to the goal "
+                  f"{np.median(gl) if gl else float('nan'):.0f}   episodes with exactly 20 steps (shortest route) "
+                  f"{sum(n_ == 20 for n_ in gl)}")
         s0 = mdp.get_init_state()
         print(f"    learning visualizer (500 episodes), anneal {flag}: epsilon {agent.epsilon:.4f}, alpha {agent.alpha:.4f} "
               f"(divided by {AGENT['epsilon'] / agent.epsilon:.2f}), "
               f"steps {agent.step_number}, episodes that reached a terminal {agent.episode_number}, "
-              f"max Q at start {agent.get_max_q_value(s0):.3f}")
+              f"max Q at start {agent.get_max_q_value(s0):.3f}, frames saved after episodes {SNAPSHOTS}")
 
     # ----- (f) boxed in -----
     print("\n(f) start boxed in by walls (1,2), (2,2) added to the default walls, which include (2,1)")
@@ -1294,7 +1447,7 @@ if __name__ == "__main__":
     report("Q-learning", fb)
     print(f"    every episode's reward: Q {np.unique(fb['Q'])}, random {np.unique(fb['Random'])}")
     plots.plot_cumulative({"Q-learning": fb["Q"]}, fb["Random"], None,
-                          "Start boxed in by walls", os.path.join(MEDIA, "p2f_boxed.png"))
+                          "Start boxed in by walls", os.path.join(MEDIA, "p2f_boxed.png"), per_episode=False)
     mdp = make_mdp(**boxed)
     agent = make_agent(mdp)
     seed(SEED)
@@ -1443,7 +1596,18 @@ def _band(ax, R, color, label, lw=2, ls="-"):
     ax.plot(ep, m, color=color, lw=lw, ls=ls, label=label)
 
 
-def plot_cumulative(curves, random_R, best, title, fname):
+def plot_cumulative(curves, random_R, best, title, fname, per_episode=True):
+    if not per_episode:                 # one panel only, sized to stay legible at half the page width
+        fig, ax = plt.subplots(figsize=(6.4, 4.4))
+        for (label, R), color in zip(curves.items(), SERIES):
+            _band(ax, R, color, label, lw=3.5)
+        _band(ax, random_R, GREY, "Random agent", lw=1.8, ls="--")
+        ax.set_xlabel("episode")
+        ax.set_ylabel("cumulative reward (mean of 5 runs)")
+        ax.set_title(title)
+        ax.legend(loc="lower left")
+        _save(fig, fname)
+        return
     fig, (ax, ax2) = plt.subplots(1, 2, figsize=(13, 4.6), gridspec_kw={"width_ratios": [1.25, 1]})
     for (label, R), color in zip(curves.items(), SERIES):
         _band(ax, R, color, label)
@@ -1510,35 +1674,36 @@ def plot_boxed_q(hist, actions, fname):
        &gt; ^ ^ &lt;
 
 (b) discount factor, delta = 1e-4
+  action order ['up', 'down', 'left', 'right']: in each sweep the arrow is the first action whose Q is strictly larger than the ones before it, so an exact tie would always be drawn as the first action, up
   gamma = 0.95:  8 iterations,  V(start) = 0.20107,  greedy path goal in 6 steps [(1, 1), (2, 1), (2, 2), (2, 3), (2, 4), (3, 4), (4, 4)],  best - second-best Q at the start 1.07e-01,  arrows that change with the sampled model 1/13
        &gt; &gt; &gt; G
        &gt; ^ ^ L
        # ^ ^ &lt;
        &gt; ^ ^ &lt;
       V: (1, 4) +0.5838  (2, 4) +0.7284  (3, 4) +0.8861  (4, 4) +0.0000  (1, 3) +0.4525  (2, 3) +0.5845  (3, 3) +0.6960  (4, 3) +0.0000  (2, 2) +0.4510  (3, 2) +0.5482  (4, 2) +0.3733  (1, 1) +0.2011  (2, 1) +0.3217  (3, 1) +0.4106  (4, 1) +0.2867
-      run to delta = 1e-15 (18 iterations): greedy path goal in 6 steps;  Q(start): right 0.201075225742, up 0.094116726491, down 0.092855693810, left 0.091021464455
+      run to delta = 1e-15 (18 iterations): greedy path goal in 6 steps;  arrow at the start right;  Q(start): up 0.094116726491 (best -1.1e-01), down 0.092855693810 (best -1.1e-01), left 0.091021464455 (best -1.1e-01), right 0.201075225742 (best +0.0e+00)
        &gt; &gt; &gt; G
        &gt; ^ ^ L
        # ^ ^ &lt;
        &gt; ^ ^ &lt;
-  gamma = 0.9:  7 iterations,  V(start) = 0.08092,  greedy path goal in 6 steps [(1, 1), (2, 1), (2, 2), (2, 3), (2, 4), (3, 4), (4, 4)],  best - second-best Q at the start 1.05e-01,  arrows that change with the sampled model 1/13
+  gamma = 0.9:  7 iterations,  V(start) = 0.08091,  greedy path goal in 6 steps [(1, 1), (2, 1), (2, 2), (2, 3), (2, 4), (3, 4), (4, 4)],  best - second-best Q at the start 1.05e-01,  arrows that change with the sampled model 1/13
        &gt; &gt; &gt; G
        &gt; ^ ^ L
        # ^ ^ &lt;
        &gt; ^ ^ &lt;
       V: (1, 4) +0.5009  (2, 4) +0.6781  (3, 4) +0.8826  (4, 4) +0.0000  (1, 3) +0.3488  (2, 3) +0.5021  (3, 3) +0.6481  (4, 3) +0.0000  (2, 2) +0.3474  (3, 2) +0.4688  (4, 2) +0.2767  (1, 1) +0.0809  (2, 1) +0.2060  (3, 1) +0.3108  (4, 1) +0.1764
-      run to delta = 1e-15 (18 iterations): greedy path goal in 6 steps;  Q(start): right 0.080923905111, up -0.024128386917, down -0.025366945558, left -0.027168485400
+      run to delta = 1e-15 (18 iterations): greedy path goal in 6 steps;  arrow at the start right;  Q(start): up -0.024128386917 (best -1.1e-01), down -0.025366945558 (best -1.1e-01), left -0.027168485400 (best -1.1e-01), right 0.080923905111 (best +0.0e+00)
        &gt; &gt; &gt; G
        &gt; ^ ^ L
        # ^ ^ &lt;
        &gt; ^ ^ &lt;
-  gamma = 0.7:  6 iterations,  V(start) = -0.14591,  greedy path goal in 6 steps [(1, 1), (2, 1), (2, 2), (2, 3), (2, 4), (3, 4), (4, 4)],  best - second-best Q at the start 5.46e-02,  arrows that change with the sampled model 1/13
+  gamma = 0.7:  6 iterations,  V(start) = -0.14592,  greedy path goal in 6 steps [(1, 1), (2, 1), (2, 2), (2, 3), (2, 4), (3, 4), (4, 4)],  best - second-best Q at the start 5.46e-02,  arrows that change with the sampled model 1/13
        &gt; &gt; &gt; G
        &gt; ^ ^ L
        # ^ ^ &lt;
        &gt; ^ ^ &lt;
       V: (1, 4) +0.2310  (2, 4) +0.4871  (3, 4) +0.8703  (4, 4) +0.0000  (1, 3) +0.0604  (2, 3) +0.2331  (3, 3) +0.4644  (4, 3) +0.0000  (2, 2) +0.0594  (3, 2) +0.2107  (4, 2) +0.0119  (1, 1) -0.1459  (2, 1) -0.0622  (3, 1) +0.0387  (4, 1) -0.0751
-      run to delta = 1e-15 (15 iterations): greedy path goal in 6 steps;  Q(start): right -0.145909334183, up -0.200555143936, down -0.201199413933, left -0.202136533928
+      run to delta = 1e-15 (15 iterations): greedy path goal in 6 steps;  arrow at the start right;  Q(start): up -0.200555143936 (best -5.5e-02), down -0.201199413933 (best -5.5e-02), left -0.202136533928 (best -5.6e-02), right -0.145909334183 (best +0.0e+00)
        &gt; &gt; &gt; G
        &gt; ^ ^ L
        # ^ ^ &lt;
@@ -1549,7 +1714,7 @@ def plot_boxed_q(hist, actions, fname):
        # ^ ^ v
        &lt; ^ ^ &lt;
       V: (1, 4) -0.1025  (2, 4) -0.0210  (3, 4) +0.8471  (4, 4) +0.0000  (1, 3) -0.1103  (2, 3) -0.1024  (3, 3) -0.0394  (4, 3) +0.0000  (2, 2) -0.1103  (3, 2) -0.1043  (4, 2) -0.1111  (1, 1) -0.1111  (2, 1) -0.1110  (3, 1) -0.1105  (4, 1) -0.1110
-      run to delta = 1e-15 (10 iterations): greedy path goal in 6 steps;  Q(start): right -0.111103186495, up -0.111110118058, down -0.111110199780, left -0.111110318650
+      run to delta = 1e-15 (10 iterations): greedy path goal in 6 steps;  arrow at the start right;  Q(start): up -0.111110118058 (best -6.9e-06), down -0.111110199780 (best -7.0e-06), left -0.111110318650 (best -7.1e-06), right -0.111103186495 (best +0.0e+00)
        &gt; &gt; &gt; G
        &gt; ^ ^ L
        # ^ ^ v
@@ -1560,18 +1725,18 @@ def plot_boxed_q(hist, actions, fname):
        # ^ ^ v
        &lt; v v v
       V: (1, 4) -0.1001  (2, 4) -0.0992  (3, 4) +0.8450  (4, 4) +0.0000  (1, 3) -0.1001  (2, 3) -0.1001  (3, 3) -0.1001  (4, 3) +0.0000  (2, 2) -0.1001  (3, 2) -0.1001  (4, 2) -0.1001  (1, 1) -0.1001  (2, 1) -0.1001  (3, 1) -0.1001  (4, 1) -0.1001
-      run to delta = 1e-15 (6 iterations): greedy path goal in 6 steps;  Q(start): right -0.100100100100, up -0.100100100100, left -0.100100100100, down -0.100100100100
+      run to delta = 1e-15 (6 iterations): greedy path goal in 6 steps;  arrow at the start right;  Q(start): up -0.100100100100 (best -6.9e-16), down -0.100100100100 (best -7.1e-16), left -0.100100100100 (best -7.1e-16), right -0.100100100100 (best +0.0e+00)
        &gt; &gt; &gt; G
        ^ ^ &lt; L
        # ^ ^ v
        &gt; ^ ^ &lt;
-  gamma = 1.0:  8 iterations,  V(start) = 0.35941,  greedy path goal in 6 steps [(1, 1), (2, 1), (2, 2), (2, 3), (2, 4), (3, 4), (4, 4)],  best - second-best Q at the start 9.72e-02,  arrows that change with the sampled model 1/13
+  gamma = 1.0:  8 iterations,  V(start) = 0.35940,  greedy path goal in 6 steps [(1, 1), (2, 1), (2, 2), (2, 3), (2, 4), (3, 4), (4, 4)],  best - second-best Q at the start 9.72e-02,  arrows that change with the sampled model 1/13
        &gt; &gt; &gt; G
        &gt; ^ ^ L
        # ^ ^ &lt;
        &gt; ^ ^ &lt;
       V: (1, 4) +0.6733  (2, 4) +0.7797  (3, 4) +0.8897  (4, 4) +0.0000  (1, 3) +0.5712  (2, 3) +0.6735  (3, 3) +0.7447  (4, 3) +0.0000  (2, 2) +0.5698  (3, 2) +0.6343  (4, 2) +0.4848  (1, 1) +0.3594  (2, 1) +0.4636  (3, 1) +0.5259  (4, 1) +0.4227
-      run to delta = 1e-15 (19 iterations): greedy path goal in 6 steps;  Q(start): right 0.359408585817, up 0.262221085817, down 0.261075252483, left 0.259408585817
+      run to delta = 1e-15 (19 iterations): greedy path goal in 6 steps;  arrow at the start right;  Q(start): up 0.262221085817 (best -9.7e-02), down 0.261075252483 (best -9.8e-02), left 0.259408585817 (best -1.0e-01), right 0.359408585817 (best +0.0e+00)
        &gt; &gt; &gt; G
        &gt; ^ ^ L
        # ^ ^ &lt;
@@ -1579,9 +1744,9 @@ def plot_boxed_q(hist, actions, fname):
   gamma = 1 with the start boxed in (grid of part d): 500 iterations (cap 500), V(start) = -50.0000, last change 0.1000
 
 (c) delta, gamma = 0.95
-  delta = 1         1 iterations,  V(start) = -0.19500,  max |V - V*| = 8.28e-01,  arrows equal to the converged policy: 3/13
-  delta = 0.1       4 iterations,  V(start) = 0.18918,  max |V - V*| = 1.53e-02,  arrows equal to the converged policy: 13/13
-  delta = 0.01      6 iterations,  V(start) = 0.20095,  max |V - V*| = 1.90e-04,  arrows equal to the converged policy: 13/13
+  delta = 1         1 iterations,  V(start) = -0.10000,  max |V - V*| = 8.28e-01,  arrows equal to the converged policy: 3/13
+  delta = 0.1       4 iterations,  V(start) = 0.18580,  max |V - V*| = 1.53e-02,  arrows equal to the converged policy: 13/13
+  delta = 0.01      6 iterations,  V(start) = 0.20089,  max |V - V*| = 1.90e-04,  arrows equal to the converged policy: 13/13
   delta = 0.001     7 iterations,  V(start) = 0.20106,  max |V - V*| = 1.89e-05,  arrows equal to the converged policy: 13/13
   delta = 0.0001    8 iterations,  V(start) = 0.20107,  max |V - V*| = 1.81e-06,  arrows equal to the converged policy: 13/13
     max change per sweep: 8.45e-01, 7.46e-01, 4.19e-01, 8.91e-02, 1.35e-02, 1.61e-03, 1.71e-04, 1.71e-05, 1.64e-06, 1.54e-07, 1.42e-08, 1.30e-09
@@ -1597,15 +1762,15 @@ def plot_boxed_q(hist, actions, fname):
     reward for entering the goal = 0.90
 
 (e) grid size (all other parameters default), median of 5 runs
-   5x5   |S| =  24   time 0.213 s   iterations 8 (runs: [8, 8, 7, 8, 8])   model sampling 0.209 s,  sweeps 0.007 s = 0.89 ms/sweep, max successors per (s,a) 3
-  10x10  |S| =  99   time 0.960 s   iterations 13 (runs: [13, 13, 13, 13, 13])   model sampling 0.914 s,  sweeps 0.050 s = 3.86 ms/sweep, max successors per (s,a) 3
-  15x15  |S| = 224   time 2.273 s   iterations 19 (runs: [19, 19, 19, 19, 19])   model sampling 2.077 s,  sweeps 0.168 s = 8.82 ms/sweep, max successors per (s,a) 3
-  20x20  |S| = 399   time 4.191 s   iterations 29 (runs: [29, 29, 29, 29, 29])   model sampling 3.779 s,  sweeps 0.507 s = 17.47 ms/sweep, max successors per (s,a) 3
-  25x25  |S| = 624   time 6.900 s   iterations 40 (runs: [40, 39, 40, 39, 40])   model sampling 6.178 s,  sweeps 1.078 s = 26.95 ms/sweep, max successors per (s,a) 3
+   5x5   |S| =  24   time 0.226 s   iterations 8 (median; runs: [8, 8, 7, 8, 8])   building the model 0.220 s (97% of the time),  sweeps 0.006 s = 0.93 ms/sweep,  max successors per (s,a) 3   (all from the run with the median total of 5; totals 0.235, 0.224, 0.226, 0.227, 0.225)
+  10x10  |S| =  99   time 0.998 s   iterations 13 (median; runs: [13, 13, 13, 13, 13])   building the model 0.946 s (95% of the time),  sweeps 0.052 s = 3.97 ms/sweep,  max successors per (s,a) 3   (all from the run with the median total of 5; totals 0.996, 0.998, 1.013, 1.023, 0.996)
+  15x15  |S| = 224   time 2.364 s   iterations 19 (median; runs: [19, 19, 19, 19, 19])   building the model 2.186 s (92% of the time),  sweeps 0.178 s = 9.35 ms/sweep,  max successors per (s,a) 3   (all from the run with the median total of 5; totals 2.359, 2.364, 2.354, 2.418, 2.368)
+  20x20  |S| = 399   time 4.379 s   iterations 29 (median; runs: [29, 29, 29, 29, 29])   building the model 3.864 s (88% of the time),  sweeps 0.515 s = 17.77 ms/sweep,  max successors per (s,a) 3   (all from the run with the median total of 5; totals 4.362, 4.367, 4.431, 4.379, 4.438)
+  25x25  |S| = 624   time 7.202 s   iterations 40 (median; runs: [40, 39, 40, 39, 40])   building the model 6.072 s (84% of the time),  sweeps 1.130 s = 28.24 ms/sweep,  max successors per (s,a) 3   (all from the run with the median total of 5; totals 7.158, 7.451, 7.202, 7.152, 7.406)
     log-log slope of total time vs |S|: 1.06
-    log-log slope of sampling vs |S|: 1.04
+    log-log slope of sampling vs |S|: 1.02
     log-log slope of one sweep vs |S|: 1.05
-    log-log slope of all sweeps vs |S|: 1.54
+    log-log slope of all sweeps vs |S|: 1.58
     log-log slope of iterations vs |S|: 0.49
   25x25 screenshot: 40 iterations
 </code></pre>
@@ -1674,8 +1839,20 @@ Defaults (epsilon 0.1, alpha 0.2, uniform, no annealing)
          5 runs: cumulative  -491.3 ±  18.7, last-10 mean  -6.86, episodes ending at goal/lava/timeout 22.0/75.0/ 3.0% (last 10: 40.0/58.0/ 2.0%)
         20 runs: cumulative  -489.5 ±   8.2, last-10 mean  -6.88, episodes ending at goal/lava/timeout 20.8/76.1/ 3.2% (last 10: 33.0/67.0/ 0.0%)
     after 60 episodes, even if all 12000 steps are used: epsilon and alpha divided by at most 1.37
-    learning visualizer (500 episodes), anneal False: epsilon 0.1000, alpha 0.2000 (divided by 1.00), steps 16894, episodes that reached a terminal 497, max Q at start -0.963
-    learning visualizer (500 episodes), anneal True: epsilon 0.0190, alpha 0.0380 (divided by 5.27), steps 17104, episodes that reached a terminal 499, max Q at start -0.993
+    learning visualizer, anneal False, per block of 100 episodes (goal / lava / timeout %, median steps of the episodes that reached the goal):
+        episodes   1-100:  28 /  69 /   3   median steps to the goal 64   episodes with exactly 20 steps (shortest route) 0
+        episodes 101-200:  65 /  35 /   0   median steps to the goal 25   episodes with exactly 20 steps (shortest route) 4
+        episodes 201-300:  95 /   5 /   0   median steps to the goal 24   episodes with exactly 20 steps (shortest route) 9
+        episodes 301-400:  88 /  12 /   0   median steps to the goal 23   episodes with exactly 20 steps (shortest route) 10
+        episodes 401-500:  95 /   5 /   0   median steps to the goal 23   episodes with exactly 20 steps (shortest route) 6
+    learning visualizer (500 episodes), anneal False: epsilon 0.1000, alpha 0.2000 (divided by 1.00), steps 16894, episodes that reached a terminal 497, max Q at start -0.963, frames saved after episodes [10, 50, 200]
+    learning visualizer, anneal True, per block of 100 episodes (goal / lava / timeout %, median steps of the episodes that reached the goal):
+        episodes   1-100:  30 /  69 /   1   median steps to the goal 78   episodes with exactly 20 steps (shortest route) 0
+        episodes 101-200:  62 /  38 /   0   median steps to the goal 26   episodes with exactly 20 steps (shortest route) 4
+        episodes 201-300:  93 /   7 /   0   median steps to the goal 22   episodes with exactly 20 steps (shortest route) 13
+        episodes 301-400:  96 /   4 /   0   median steps to the goal 21   episodes with exactly 20 steps (shortest route) 22
+        episodes 401-500:  94 /   6 /   0   median steps to the goal 21   episodes with exactly 20 steps (shortest route) 25
+    learning visualizer (500 episodes), anneal True: epsilon 0.0190, alpha 0.0380 (divided by 5.27), steps 17104, episodes that reached a terminal 499, max Q at start -0.993, frames saved after episodes [10, 50, 200]
 
 (f) start boxed in by walls (1,2), (2,2) added to the default walls, which include (2,1)
     Random agent

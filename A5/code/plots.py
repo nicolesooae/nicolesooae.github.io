@@ -126,7 +126,18 @@ def _band(ax, R, color, label, lw=2, ls="-"):
     ax.plot(ep, m, color=color, lw=lw, ls=ls, label=label)
 
 
-def plot_cumulative(curves, random_R, best, title, fname):
+def plot_cumulative(curves, random_R, best, title, fname, per_episode=True):
+    if not per_episode:                 # one panel only, sized to stay legible at half the page width
+        fig, ax = plt.subplots(figsize=(6.4, 4.4))
+        for (label, R), color in zip(curves.items(), SERIES):
+            _band(ax, R, color, label, lw=3.5)
+        _band(ax, random_R, GREY, "Random agent", lw=1.8, ls="--")
+        ax.set_xlabel("episode")
+        ax.set_ylabel("cumulative reward (mean of 5 runs)")
+        ax.set_title(title)
+        ax.legend(loc="lower left")
+        _save(fig, fname)
+        return
     fig, (ax, ax2) = plt.subplots(1, 2, figsize=(13, 4.6), gridspec_kw={"width_ratios": [1.25, 1]})
     for (label, R), color in zip(curves.items(), SERIES):
         _band(ax, R, color, label)

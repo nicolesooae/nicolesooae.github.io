@@ -5,6 +5,10 @@ Each run does exactly what the demo's main() does: generate_MDP(...) -> ValueIte
 -> run_vi_histories(), timed the same way, then mdp.visualize_policy_values(...) on the last history (the demo's
 --skip frame), saved to PNG. The equivalent command line is printed for every run.
 
+V(start) is always read from the last recorded sweep, v_hist[-1]. The second number run_vi_histories() returns is
+not that: it is one extra Bellman backup of the start state computed after the loop, so it is one update ahead
+(e.g. -0.195 instead of the start's value after the single sweep at delta = 1).
+
     (a)   4x4 gridworld: start (1,1), wall (1,2), goal (4,4), lava (4,3)
     (b)   gamma in {0.9, 0.7, 0.1, 0.001} and gamma = 1, delta fixed at 1e-4
     (c)   delta in {1, 0.1, 0.01, 0.001, 0.0001}, gamma fixed at 0.95
@@ -15,7 +19,6 @@ Each run does exactly what the demo's main() does: generate_MDP(...) -> ValueIte
 """
 
 import os
-import statistics
 import time
 
 import numpy as np
@@ -48,8 +51,9 @@ def run(s=0, screenshot=None, **kw):
                             p["walls"], p["slip_prob"])
     st = time.time()
     vi = ValueIteration(mdp, max_iterations=p["max_iter"], delta=p["delta"])
-    n, v0, q_hist, v_hist = vi.run_vi_histories()
+    n, _one_backup_ahead, q_hist, v_hist = vi.run_vi_histories()
     took = time.time() - st
+    v0 = next(v for s_, v in v_hist[-1].items() if (s_.x, s_.y) == p["init_loc"])
     if screenshot:
         with capture_window(os.path.join(MEDIA, screenshot)):
             mdp.visualize_policy_values(lambda s_: q_hist[-1][s_], lambda s_: v_hist[-1][s_])
@@ -132,6 +136,8 @@ if __name__ == "__main__":
 
     # ----- (b) discount factor -----
     print("\n(b) discount factor, delta = 1e-4")
+    print(f"  action order {a['mdp'].get_actions()}: in each sweep the arrow is the first action whose Q is strictly "
+          f"larger than the ones before it, so an exact tie would always be drawn as the first action, up")
     rows_b = []
     for g in [0.95, 0.9, 0.7, 0.1, 0.001, 1.0]:
         r = run(screenshot=f"p1b_gamma_{g}.png", gamma=g, **GRID_ABC)
@@ -149,9 +155,12 @@ if __name__ == "__main__":
         full = run(gamma=g, delta=1e-15, max_iter=5000, screenshot=f"p1b_gamma_{g}_full.png" if g < 0.5 else None,
                    **GRID_ABC)
         fpath, fend = greedy_path(full)
-        q0 = sorted((full["vi"].get_q_value(state_at(full, 1, 1), a_), a_) for a_ in full["mdp"].get_actions())
+        s0 = state_at(full, 1, 1)
+        q0 = {a_: full["vi"].get_q_value(s0, a_) for a_ in full["mdp"].get_actions()}
+        top = max(q0.values())
         print(f"      run to delta = 1e-15 ({full['n']} iterations): greedy path {fend} in {len(fpath) - 1} steps;  "
-              f"Q(start): " + ", ".join(f"{a_} {q:.12f}" for q, a_ in q0[::-1]))
+              f"arrow at the start {full['q_hist'][-1][s0]};  Q(start): "
+              + ", ".join(f"{a_} {q:.12f} (best {q - top:+.1e})" for a_, q in q0.items()))
         print("\n".join("      " + row for row in policy_grid(full)))
     # gamma = 1 on a gridworld with no way to a terminal state
     stuck = run(gamma=1.0, **GRID_D)
@@ -201,26 +210,32 @@ if __name__ == "__main__":
     print("\n(e) grid size (all other parameters default), median of 5 runs")
     rows_e = []
     for n in [5, 10, 15, 20, 25]:
-        times, iters = [], []
+        # The same five runs, timed in two parts: the demo's timer covers ValueIteration(...) + run_vi_histories();
+        # run_vi_histories() first builds the sampled model (cached afterwards), then sweeps.
+        samp, sweeps, totals, iters = [], [], [], []
         for s in range(5):
-            r = run(s=s, width=n, height=n)
-            times.append(r["took"])
-            iters.append(r["n"])
-        # the same work, timed in its two parts
-        seed(0)
-        mdp = DEMO.generate_MDP(n, n, (1, 1), [(3, 3)], [(3, 2)], 0.95, [(2, 2)], 0.05)
-        vi = ValueIteration(mdp, max_iterations=500, delta=0.0001)
-        t0 = time.time()
-        vi._compute_matrix_from_trans_func()
-        t1 = time.time()
-        k, *_ = vi.run_vi_histories()
-        t2 = time.time()
+            seed(s)
+            mdp = DEMO.generate_MDP(n, n, (1, 1), [(3, 3)], [(3, 2)], 0.95, [(2, 2)], 0.05)
+            t0 = time.time()
+            vi = ValueIteration(mdp, max_iterations=500, delta=0.0001)
+            vi._compute_matrix_from_trans_func()
+            t1 = time.time()
+            k, *_ = vi.run_vi_histories()
+            t2 = time.time()
+            samp.append(t1 - t0)
+            sweeps.append(t2 - t1)
+            totals.append(t2 - t0)
+            iters.append(k)
         S = len(vi.get_states())
         succ = max(len(vi.trans_dict[s][a_]) for s in vi.get_states() for a_ in mdp.get_actions())
-        rows_e.append((n, S, statistics.median(times), statistics.median(iters), t1 - t0, t2 - t1, k, succ))
-        print(f"  {n:2d}x{n:<2d}  |S| = {S:3d}   time {statistics.median(times):.3f} s   iterations {statistics.median(iters):.0f} "
-              f"(runs: {iters})   model sampling {t1 - t0:.3f} s,  sweeps {t2 - t1:.3f} s = {1000 * (t2 - t1) / k:.2f} ms/sweep, "
-              f"max successors per (s,a) {succ}")
+        i = sorted(range(5), key=lambda j: totals[j])[2]          # the run with the median total time
+        k = iters[i]
+        med_it = sorted(iters)[2]
+        rows_e.append((n, S, totals[i], med_it, samp[i], sweeps[i], k, succ))
+        print(f"  {n:2d}x{n:<2d}  |S| = {S:3d}   time {totals[i]:.3f} s   iterations {med_it} (median; runs: {iters})   "
+              f"building the model {samp[i]:.3f} s ({100 * samp[i] / totals[i]:.0f}% of the time),  sweeps "
+              f"{sweeps[i]:.3f} s = {1000 * sweeps[i] / k:.2f} ms/sweep,  max successors per (s,a) {succ}   "
+              f"(all from the run with the median total of 5; totals {', '.join(f'{t:.3f}' for t in totals)})")
     S = np.array([r[1] for r in rows_e], float)
     for name, col in [("total time", 2), ("sampling", 4), ("one sweep", None), ("all sweeps", 5), ("iterations", 3)]:
         y = np.array([r[5] / r[6] if col is None else r[col] for r in rows_e])

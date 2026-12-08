@@ -58,8 +58,20 @@ Defaults (epsilon 0.1, alpha 0.2, uniform, no annealing)
          5 runs: cumulative  -491.3 ±  18.7, last-10 mean  -6.86, episodes ending at goal/lava/timeout 22.0/75.0/ 3.0% (last 10: 40.0/58.0/ 2.0%)
         20 runs: cumulative  -489.5 ±   8.2, last-10 mean  -6.88, episodes ending at goal/lava/timeout 20.8/76.1/ 3.2% (last 10: 33.0/67.0/ 0.0%)
     after 60 episodes, even if all 12000 steps are used: epsilon and alpha divided by at most 1.37
-    learning visualizer (500 episodes), anneal False: epsilon 0.1000, alpha 0.2000 (divided by 1.00), steps 16894, episodes that reached a terminal 497, max Q at start -0.963
-    learning visualizer (500 episodes), anneal True: epsilon 0.0190, alpha 0.0380 (divided by 5.27), steps 17104, episodes that reached a terminal 499, max Q at start -0.993
+    learning visualizer, anneal False, per block of 100 episodes (goal / lava / timeout %, median steps of the episodes that reached the goal):
+        episodes   1-100:  28 /  69 /   3   median steps to the goal 64   episodes with exactly 20 steps (shortest route) 0
+        episodes 101-200:  65 /  35 /   0   median steps to the goal 25   episodes with exactly 20 steps (shortest route) 4
+        episodes 201-300:  95 /   5 /   0   median steps to the goal 24   episodes with exactly 20 steps (shortest route) 9
+        episodes 301-400:  88 /  12 /   0   median steps to the goal 23   episodes with exactly 20 steps (shortest route) 10
+        episodes 401-500:  95 /   5 /   0   median steps to the goal 23   episodes with exactly 20 steps (shortest route) 6
+    learning visualizer (500 episodes), anneal False: epsilon 0.1000, alpha 0.2000 (divided by 1.00), steps 16894, episodes that reached a terminal 497, max Q at start -0.963, frames saved after episodes [10, 50, 200]
+    learning visualizer, anneal True, per block of 100 episodes (goal / lava / timeout %, median steps of the episodes that reached the goal):
+        episodes   1-100:  30 /  69 /   1   median steps to the goal 78   episodes with exactly 20 steps (shortest route) 0
+        episodes 101-200:  62 /  38 /   0   median steps to the goal 26   episodes with exactly 20 steps (shortest route) 4
+        episodes 201-300:  93 /   7 /   0   median steps to the goal 22   episodes with exactly 20 steps (shortest route) 13
+        episodes 301-400:  96 /   4 /   0   median steps to the goal 21   episodes with exactly 20 steps (shortest route) 22
+        episodes 401-500:  94 /   6 /   0   median steps to the goal 21   episodes with exactly 20 steps (shortest route) 25
+    learning visualizer (500 episodes), anneal True: epsilon 0.0190, alpha 0.0380 (divided by 5.27), steps 17104, episodes that reached a terminal 499, max Q at start -0.993, frames saved after episodes [10, 50, 200]
 
 (f) start boxed in by walls (1,2), (2,2) added to the default walls, which include (2,1)
     Random agent
