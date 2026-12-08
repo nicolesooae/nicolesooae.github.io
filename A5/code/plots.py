@@ -97,7 +97,7 @@ def plot_sizes(rows, fname):
     iters = np.array([r[3] for r in rows])
     fig, (ax, ax2) = plt.subplots(1, 2, figsize=(12.5, 4.5))
     ax.loglog(S, total, color=BLUE, lw=2, marker="o", label="total time printed by the demo")
-    ax.loglog(S, sample, color=ORANGE, lw=1.6, marker="s", ls="--", label="estimating $T$ (1000 samples per $(s,a)$)")
+    ax.loglog(S, sample, color=ORANGE, lw=1.6, marker="s", ls="--", label="building $P$ (1000 samples per $(s,a)$)")
     ax.loglog(S, sweep, color=GREEN, lw=1.6, marker="^", ls="--", label="one sweep of Bellman backups")
     ref = total[0] * S / S[0]
     ax.loglog(S, ref, color=MUTED, lw=1, ls=":", label=r"$\propto |S|$ (reference)")

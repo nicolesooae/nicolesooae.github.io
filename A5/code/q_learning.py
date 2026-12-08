@@ -61,13 +61,14 @@ def make_agent(mdp, **kw):
 SNAPSHOTS = [10, 50, 200]      # learning-visualizer frames saved after these episodes (the final frame is episode 500)
 
 
-def watch_learning(mdp, tag, steps=200):
+def watch_learning(mdp, agent, tag, steps=200):
     """While mdp.visualize_learning runs: record how each episode ends and its length, and save the window after the
     episodes in SNAPSHOTS. The visualizer itself is not changed; this wraps mdp.execute_agent_action (to see episode
     ends, which happen at a terminal state or after 200 steps) and pygame.display.update (to save the next frame,
-    which shows the values after that episode). Returns (ends, lengths, restore)."""
+    which shows the values after that episode). Returns (ends, lengths, snaps, restore), where snaps lists
+    (episode, total steps so far, epsilon, alpha) at each saved frame."""
     import pygame
-    ends, lengths = [], []
+    ends, lengths, snaps = [], [], []
     state = {"n": 0, "save": None}
     step, update = mdp.execute_agent_action, pygame.display.update
 
@@ -81,6 +82,7 @@ def watch_learning(mdp, tag, steps=200):
             state["n"] = 0
             if len(ends) in SNAPSHOTS:
                 state["save"] = os.path.join(MEDIA, f"p2e_learning_{tag}_ep{len(ends)}.png")
+                snaps.append((len(ends), sum(lengths), agent.epsilon, agent.alpha))
         return reward, s_
 
     def tracked_update(*a):
@@ -94,7 +96,7 @@ def watch_learning(mdp, tag, steps=200):
 
     mdp.execute_agent_action = tracked_step
     pygame.display.update = tracked_update
-    return ends, lengths, restore
+    return ends, lengths, snaps, restore
 
 
 def experiment(mdp_kw=None, instances=INSTANCES, seed_=SEED, **agent_kw):
@@ -248,7 +250,7 @@ if __name__ == "__main__":
         agent = make_agent(mdp, anneal=flag)
         seed(SEED)
         tag = "on" if flag else "off"
-        ends, lengths, restore = watch_learning(mdp, tag)
+        ends, lengths, snaps, restore = watch_learning(mdp, agent, tag)
         with capture_window(os.path.join(MEDIA, f"p2e_learning_{tag}.png"), wait_for_esc=False):
             mdp.visualize_learning(agent, delay=0, num_ep=500, num_steps=200)
         restore()
@@ -261,6 +263,9 @@ if __name__ == "__main__":
                   f"{e_.count('timeout'):3d}   median steps to the goal "
                   f"{np.median(gl) if gl else float('nan'):.0f}   episodes with exactly 20 steps (shortest route) "
                   f"{sum(n_ == 20 for n_ in gl)}")
+        for ep_, t_, eps_, al_ in snaps:
+            print(f"        frame after episode {ep_}: {t_} steps so far, epsilon {eps_:.4f}, alpha {al_:.4f} "
+                  f"(divided by {AGENT['epsilon'] / eps_:.2f})")
         s0 = mdp.get_init_state()
         print(f"    learning visualizer (500 episodes), anneal {flag}: epsilon {agent.epsilon:.4f}, alpha {agent.alpha:.4f} "
               f"(divided by {AGENT['epsilon'] / agent.epsilon:.2f}), "

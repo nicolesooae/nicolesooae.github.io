@@ -234,7 +234,7 @@ if __name__ == "__main__":
         rows_e.append((n, S, totals[i], med_it, samp[i], sweeps[i], k, succ))
         print(f"  {n:2d}x{n:<2d}  |S| = {S:3d}   time {totals[i]:.3f} s   iterations {med_it} (median; runs: {iters})   "
               f"building the model {samp[i]:.3f} s ({100 * samp[i] / totals[i]:.0f}% of the time),  sweeps "
-              f"{sweeps[i]:.3f} s = {1000 * sweeps[i] / k:.2f} ms/sweep,  max successors per (s,a) {succ}   "
+              f"{sweeps[i]:.3f} s = {1000 * sweeps[i] / k:.2f} ms/sweep over that run's {k} sweeps,  max successors per (s,a) {succ}   "
               f"(all from the run with the median total of 5; totals {', '.join(f'{t:.3f}' for t in totals)})")
     S = np.array([r[1] for r in rows_e], float)
     for name, col in [("total time", 2), ("sampling", 4), ("one sweep", None), ("all sweeps", 5), ("iterations", 3)]:

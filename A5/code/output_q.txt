@@ -64,6 +64,9 @@ Defaults (epsilon 0.1, alpha 0.2, uniform, no annealing)
         episodes 201-300:  95 /   5 /   0   median steps to the goal 24   episodes with exactly 20 steps (shortest route) 9
         episodes 301-400:  88 /  12 /   0   median steps to the goal 23   episodes with exactly 20 steps (shortest route) 10
         episodes 401-500:  95 /   5 /   0   median steps to the goal 23   episodes with exactly 20 steps (shortest route) 6
+        frame after episode 10: 517 steps so far, epsilon 0.1000, alpha 0.2000 (divided by 1.00)
+        frame after episode 50: 3907 steps so far, epsilon 0.1000, alpha 0.2000 (divided by 1.00)
+        frame after episode 200: 9545 steps so far, epsilon 0.1000, alpha 0.2000 (divided by 1.00)
     learning visualizer (500 episodes), anneal False: epsilon 0.1000, alpha 0.2000 (divided by 1.00), steps 16894, episodes that reached a terminal 497, max Q at start -0.963, frames saved after episodes [10, 50, 200]
     learning visualizer, anneal True, per block of 100 episodes (goal / lava / timeout %, median steps of the episodes that reached the goal):
         episodes   1-100:  30 /  69 /   1   median steps to the goal 78   episodes with exactly 20 steps (shortest route) 0
@@ -71,6 +74,9 @@ Defaults (epsilon 0.1, alpha 0.2, uniform, no annealing)
         episodes 201-300:  93 /   7 /   0   median steps to the goal 22   episodes with exactly 20 steps (shortest route) 13
         episodes 301-400:  96 /   4 /   0   median steps to the goal 21   episodes with exactly 20 steps (shortest route) 22
         episodes 401-500:  94 /   6 /   0   median steps to the goal 21   episodes with exactly 20 steps (shortest route) 25
+        frame after episode 10: 681 steps so far, epsilon 0.0997, alpha 0.1993 (divided by 1.00)
+        frame after episode 50: 4158 steps so far, epsilon 0.0907, alpha 0.1813 (divided by 1.10)
+        frame after episode 200: 10231 steps so far, epsilon 0.0491, alpha 0.0982 (divided by 2.04)
     learning visualizer (500 episodes), anneal True: epsilon 0.0190, alpha 0.0380 (divided by 5.27), steps 17104, episodes that reached a terminal 499, max Q at start -0.993, frames saved after episodes [10, 50, 200]
 
 (f) start boxed in by walls (1,2), (2,2) added to the default walls, which include (2,1)

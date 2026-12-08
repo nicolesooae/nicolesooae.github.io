@@ -95,14 +95,14 @@
     reward for entering the goal = 0.90
 
 (e) grid size (all other parameters default), median of 5 runs
-   5x5   |S| =  24   time 0.226 s   iterations 8 (median; runs: [8, 8, 7, 8, 8])   building the model 0.220 s (97% of the time),  sweeps 0.006 s = 0.93 ms/sweep,  max successors per (s,a) 3   (all from the run with the median total of 5; totals 0.235, 0.224, 0.226, 0.227, 0.225)
-  10x10  |S| =  99   time 0.998 s   iterations 13 (median; runs: [13, 13, 13, 13, 13])   building the model 0.946 s (95% of the time),  sweeps 0.052 s = 3.97 ms/sweep,  max successors per (s,a) 3   (all from the run with the median total of 5; totals 0.996, 0.998, 1.013, 1.023, 0.996)
-  15x15  |S| = 224   time 2.364 s   iterations 19 (median; runs: [19, 19, 19, 19, 19])   building the model 2.186 s (92% of the time),  sweeps 0.178 s = 9.35 ms/sweep,  max successors per (s,a) 3   (all from the run with the median total of 5; totals 2.359, 2.364, 2.354, 2.418, 2.368)
-  20x20  |S| = 399   time 4.379 s   iterations 29 (median; runs: [29, 29, 29, 29, 29])   building the model 3.864 s (88% of the time),  sweeps 0.515 s = 17.77 ms/sweep,  max successors per (s,a) 3   (all from the run with the median total of 5; totals 4.362, 4.367, 4.431, 4.379, 4.438)
-  25x25  |S| = 624   time 7.202 s   iterations 40 (median; runs: [40, 39, 40, 39, 40])   building the model 6.072 s (84% of the time),  sweeps 1.130 s = 28.24 ms/sweep,  max successors per (s,a) 3   (all from the run with the median total of 5; totals 7.158, 7.451, 7.202, 7.152, 7.406)
-    log-log slope of total time vs |S|: 1.06
-    log-log slope of sampling vs |S|: 1.02
-    log-log slope of one sweep vs |S|: 1.05
-    log-log slope of all sweeps vs |S|: 1.58
+   5x5   |S| =  24   time 0.247 s   iterations 8 (median; runs: [8, 8, 7, 8, 8])   building the model 0.239 s (97% of the time),  sweeps 0.007 s = 1.03 ms/sweep over that run's 7 sweeps,  max successors per (s,a) 3   (all from the run with the median total of 5; totals 0.242, 0.235, 0.247, 0.385, 0.249)
+  10x10  |S| =  99   time 1.068 s   iterations 13 (median; runs: [13, 13, 13, 13, 13])   building the model 1.014 s (95% of the time),  sweeps 0.054 s = 4.12 ms/sweep over that run's 13 sweeps,  max successors per (s,a) 3   (all from the run with the median total of 5; totals 1.051, 1.068, 1.247, 1.085, 1.021)
+  15x15  |S| = 224   time 2.384 s   iterations 19 (median; runs: [19, 19, 19, 19, 19])   building the model 2.208 s (93% of the time),  sweeps 0.177 s = 9.30 ms/sweep over that run's 19 sweeps,  max successors per (s,a) 3   (all from the run with the median total of 5; totals 2.384, 2.384, 2.412, 2.379, 2.408)
+  20x20  |S| = 399   time 4.487 s   iterations 29 (median; runs: [29, 29, 29, 29, 29])   building the model 3.973 s (89% of the time),  sweeps 0.514 s = 17.73 ms/sweep over that run's 29 sweeps,  max successors per (s,a) 3   (all from the run with the median total of 5; totals 4.540, 4.476, 4.487, 4.489, 4.471)
+  25x25  |S| = 624   time 7.448 s   iterations 40 (median; runs: [40, 39, 40, 39, 40])   building the model 6.316 s (85% of the time),  sweeps 1.132 s = 28.31 ms/sweep over that run's 40 sweeps,  max successors per (s,a) 3   (all from the run with the median total of 5; totals 7.448, 7.302, 7.741, 7.986, 7.355)
+    log-log slope of total time vs |S|: 1.04
+    log-log slope of sampling vs |S|: 1.00
+    log-log slope of one sweep vs |S|: 1.02
+    log-log slope of all sweeps vs |S|: 1.54
     log-log slope of iterations vs |S|: 0.49
   25x25 screenshot: 40 iterations
